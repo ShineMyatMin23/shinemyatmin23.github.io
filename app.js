@@ -37,7 +37,7 @@ const projects=[
 ]
 const campusMark='<span class="cover identity-cover" aria-hidden="true"><span class="identity-card"><span class="identity-brand"><svg viewBox="0 0 48 52" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 3Q15 10 5 10v14q0 16 19 24 19-8 19-24V10Q33 10 24 3Z"/><path d="m15 25 6 6 12-14"/></svg>BlockID Campus</span><span class="identity-stripe"></span><span class="identity-info">Student ID</span></span></span>'
 const cover=i=>i===6?campusMark:'<span aria-hidden="true" class="cover" style="--pos:'+(i%2*100)+'% '+Math.floor(i/2)*50+'%"></span>'
-const modal=$('dialog')
+const modal=$('dialog[aria-labelledby=project-title]')
 const sourceLink=(url,label,symbol='github')=>'<a class="source" rel="noopener noreferrer" target="_blank" href="'+url+'">'+icon(symbol)+label+'</a>'
 function projectLinks(i,inside=false){
   const [title,,,,,,,url]=projects[i]
@@ -112,3 +112,22 @@ await ctx.resume();on=!on;master.gain.setTargetAtTime(on ? .7 : 0,ctx.currentTim
 $('#sound').setAttribute('aria-pressed',on);$('#sound span:last-child').textContent=on?'Sound on':'Sound off'
 }
 document.addEventListener('visibilitychange',()=>{if(ctx){if(document.hidden)ctx.suspend();else if(on)ctx.resume()}})
+
+const viewer = $('#award-viewer')
+all('.award-scan').forEach(link => {
+  if (!viewer.showModal) return
+  link.setAttribute('aria-haspopup','dialog')
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    $('#scan-title').textContent = link.dataset.heading
+    $('#scan-original').href = link.href
+    $('#scan-image').alt = link.dataset.description
+    $('#scan-image').src = link.href
+    viewer.showModal()
+  })
+})
+$('#scan-close').addEventListener('click', () => viewer.close())
+viewer.addEventListener('click', event => {
+  if (event.target === viewer) viewer.close()
+})
