@@ -33,15 +33,25 @@ const projects=[
 ['Voting DApp','Blockchain','JavaScript · Ethers.js · MetaMask · Sepolia','Blockchain · Test network','A voter needs to know when a poll is open and which candidates are eligible before confirming a transaction.','I connected a browser interface to a Solidity voting contract through Ethers.js. It checks the selected network, reads the current voting stage and loads the candidate list. MetaMask handles confirmations.','The results view reads each candidate’s vote count. The uploaded client includes the contract interface and requires a compatible Sepolia deployment.',folder+'voting-dapp'],
 ['Email Workflow Automation','Automation','Python · EZGmail · ZIP','Robotic process automation · Coursework','Downloading attachments one at a time made it easy to lose track of which files arrived, especially when two messages used the same filename.','I filtered messages by sender and date, removed unsupported characters from filenames and assigned a distinct path to each repeated name. The script records failed downloads alongside successful ones.','Each run produces a text summary and bundles downloaded files in a ZIP. The GitHub edition saves results locally and leaves out automated email and notification delivery.',folder+'email-automation'],
 ['Shine Survivor: Run Run','Games','Unity · C# · ScriptableObjects','Game development · Coursework','In this 2D survival game, the player moves through changing terrain, avoids enemies and collects experience to upgrade weapons.','I adapted a Terresquall tutorial project and worked on terrain generation, player stats, collectibles and upgrades. I used Unity ScriptableObjects to keep weapon settings separate from the code that controls attacks.','The game connects level-ups, pause and game-over screens. The repository contains selected C# scripts for review. Art, scene files and editor assets are excluded.',folder+'shine-survivor'],
-['BlockID Campus','Blockchain','React · TypeScript · Ethers.js · Solidity · Hardhat','Full-stack blockchain project','A campus portal that uses a connected wallet to identify administrators, teachers and students. Each role opens a different dashboard for everyday tasks such as running a class or checking a certificate.','The React frontend connects to MetaMask and reads the user’s role through Ethers.js. Solidity smart contracts handle registration, class enrollment, attendance, certificate verification and library loans. Hardhat supports contract development and testing.','Follow a teacher creating an attendance session, then see how the student portal reads attendance records. The frontend services and backend contracts are in separate folders in the same repository.',repo+'blockid-campu']
+['BlockID Campus','Blockchain','React · TypeScript · Ethers.js · Solidity · Hardhat','Full-stack blockchain project','A campus portal that uses a connected wallet to identify administrators, teachers and students. Each role opens a different dashboard for everyday tasks such as running a class or checking a certificate.','The React frontend connects to MetaMask and reads the user’s role through Ethers.js. Solidity smart contracts handle registration, class enrollment, attendance, certificate verification and library loans. Hardhat supports contract development and testing.','Follow a teacher creating an attendance session, then see how the student portal reads attendance records. The frontend services and backend contracts are in separate folders in the same repository.',repo+'blockid-campu'],
+['TaskFlow · Task Manager','Web','Next.js · React · Prisma · PostgreSQL','CSC350 · Full-stack web application','I built TaskFlow to keep assignment deadlines and study notes in one place. The dashboard shows unfinished tasks and the next four deadlines.','Tasks move from Pending to In Progress to Done. The calendar shows start dates and deadlines, and students can search their notes by title or content and filter them by subject.','The Next.js API uses NextAuth sessions to load tasks for the signed-in user. Prisma connects the task, note and subject records to each user in PostgreSQL.',repo+'task-manager']
 ]
 const campusMark='<span class="cover identity-cover" aria-hidden="true"><span class="identity-card"><span class="identity-brand"><svg viewBox="0 0 48 52" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 3Q15 10 5 10v14q0 16 19 24 19-8 19-24V10Q33 10 24 3Z"/><path d="m15 25 6 6 12-14"/></svg>BlockID Campus</span><span class="identity-stripe"></span><span class="identity-info">Student ID</span></span></span>'
-const cover=i=>i===6?campusMark:'<span aria-hidden="true" class="cover" style="--pos:'+(i%2*100)+'% '+Math.floor(i/2)*50+'%"></span>'
+const taskMark=`<span class="cover task-cover" aria-hidden="true">
+  <span class="planner">
+    <span class="planner-name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M5 12l5 5L20 6"/></svg>TaskFlow</span>
+    <span class="planner-row">Outline proposal<em>Done</em></span>
+    <span class="planner-row">Build dashboard<em>In Progress</em></span>
+    <span class="planner-row">Review notes<em>Pending</em></span>
+  </span>
+</span>`
+const cover=i=>i===7?taskMark:i===6?campusMark:'<span aria-hidden="true" class="cover" style="--pos:'+(i%2*100)+'% '+Math.floor(i/2)*50+'%"></span>'
 const modal=$('dialog[aria-labelledby=project-title]')
 const sourceLink=(url,label,symbol='github')=>'<a class="source" rel="noopener noreferrer" target="_blank" href="'+url+'">'+icon(symbol)+label+'</a>'
 function projectLinks(i,inside=false){
   const [title,,,,,,,url]=projects[i]
   if(i===6)return sourceLink(url,'GitHub')+(inside?sourceLink(url+'/tree/main/frontend','Frontend','code')+sourceLink(url+'/tree/main/blockchain','Backend','cube'):'')
+  if(i===7)return sourceLink(url,'GitHub')+(inside?sourceLink(url+'/tree/master/app','App','code')+sourceLink(url+'/blob/master/prisma/schema.prisma','Database','database'):'')
   const ask='mailto:shinemmsan@gmail.com?subject='+encodeURIComponent('Code review request — '+title)
   return sourceLink(url,'GitHub · Private')+(inside?'<a class="source" href="'+ask+'">'+icon('mail')+'Request access</a>':'')
 }
@@ -60,7 +70,7 @@ modal.onclick=e=>{if(e.target===modal)modal.close()}
 function filter(cat){
  all('.filters button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===cat))
  $('.cards').replaceChildren()
- for(const i of [0,6,1,2,3,4,5]){
+ for(const i of [0,6,7,1,2,3,4,5]){
   const [title,type,tech]=projects[i]
   if(cat!=='All'&&cat!==type)continue
   const box=document.createElement('article')
@@ -114,20 +124,54 @@ $('#sound').setAttribute('aria-pressed',on);$('#sound span:last-child').textCont
 document.addEventListener('visibilitychange',()=>{if(ctx){if(document.hidden)ctx.suspend();else if(on)ctx.resume()}})
 
 const viewer = $('#award-viewer')
-all('.award-scan').forEach(link => {
-  if (!viewer.showModal) return
+const scans=all('.award-scan'), pages=all('[data-page]')
+const scanImage=$('#scan-image'), viewport=$('#scan-viewport'), zoom=$('#scan-zoom')
+function magnify(on){
+  viewport.classList.toggle('enlarged',on)
+  zoom.textContent=on?'Fit page':'Zoom in'
+  zoom.setAttribute('aria-pressed',on)
+  viewport.scrollTop=viewport.scrollLeft=0
+}
+function displayPage(index){
+  const link=scans[index]
+  $('#scan-title').textContent=link.dataset.heading
+  $('#scan-original').href=link.href
+  scanImage.alt=link.dataset.description
+  scanImage.src=link.href
+  pages.forEach((page,i)=>page.setAttribute('aria-pressed',i===index))
+  magnify(false)
+}
+scans.forEach((link,index)=>{
+  if(!viewer.showModal)return
   link.setAttribute('aria-haspopup','dialog')
-  link.addEventListener('click', event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  link.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
     event.preventDefault()
-    $('#scan-title').textContent = link.dataset.heading
-    $('#scan-original').href = link.href
-    $('#scan-image').alt = link.dataset.description
-    $('#scan-image').src = link.href
+    displayPage(index)
     viewer.showModal()
   })
 })
-$('#scan-close').addEventListener('click', () => viewer.close())
-viewer.addEventListener('click', event => {
-  if (event.target === viewer) viewer.close()
-})
+pages.forEach(page=>page.onclick=()=>displayPage(Number(page.dataset.page)))
+viewer.onkeydown=event=>{
+  if(viewport.classList.contains('enlarged'))return
+  if(event.key==='ArrowLeft')displayPage(0)
+  if(event.key==='ArrowRight')displayPage(1)
+}
+zoom.onclick=()=>{
+  magnify(!viewport.classList.contains('enlarged'))
+  viewport.scrollLeft=(viewport.scrollWidth-viewport.clientWidth)/2
+  viewport.scrollTop=(viewport.scrollHeight-viewport.clientHeight)/2
+}
+scanImage.onclick=event=>{
+  const rect=scanImage.getBoundingClientRect()
+  const imageHeight=Math.min(rect.height,rect.width*scanImage.naturalHeight/scanImage.naturalWidth)
+  const u=(event.clientX-rect.left)/rect.width
+  const v=(event.clientY-rect.top-(rect.height-imageHeight)/2)/imageHeight
+  magnify(!viewport.classList.contains('enlarged'))
+  if(viewport.classList.contains('enlarged')){
+    viewport.scrollLeft=u*scanImage.clientWidth-viewport.clientWidth/2
+    viewport.scrollTop=v*scanImage.clientHeight-viewport.clientHeight/2
+  }
+}
+$('#scan-close').onclick=()=>viewer.close()
+viewer.onclick=event=>{if(event.target===viewer)viewer.close()}
