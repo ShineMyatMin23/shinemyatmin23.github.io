@@ -60,6 +60,10 @@ export async function api(op,p={}){
   if(p.index===undefined)return check(await db.from('love_game').select('version,board,turn').single())
   return check(await db.rpc('love_move',{pos:p.index,rev:p.version}))
  }
+ if(op==='milestone'){
+  const row=check(await db.from('love_entries').select('info').eq('id',p.id).maybeSingle())
+  return row?.info?.kind==='timeline'?{date:row.info.date}:null
+ }
  if(op==='list'){
   const {session}=check(await db.auth.getSession())
   const columns='id,info,shared,updated,media_path'+(session?',love_places(coords)':'')

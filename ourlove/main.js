@@ -1,7 +1,7 @@
 import {play,stopSound} from './art.js?v=9'
 import {openComputer} from './computer.js?v=9'
 import {apps,icon} from './icons.js?v=9'
-import {api,cloud} from './store.js?v=4'
+import {api,cloud} from './store.js?v=5'
 import {photo,dataURL,embed,musicLink} from './media.js'
 import {drawMap} from './world.js?v=2'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
@@ -156,7 +156,7 @@ const messages=[
  'I love you on the quiet days, too.',
  'I can’t wait for our next hello.'
 ]
-let firstMemory=null
+let firstMemory=null,refreshId=0
 function paintKeepsake(){
  if(!user.slot||note.hidden)return
  const now=new Date()
@@ -171,18 +171,20 @@ function paintKeepsake(){
  output.title=since?'Together since '+date(since)+' · Open timeline':'Set the day we got together'
 }
 async function refreshKeepsake(){
- const partner=user
- note.hidden=true
- firstMemory=null
+ const partner=user,request=++refreshId
  if(!partner.slot)return
  try{
-  const rows=await api('list')
-  if(user!==partner||$('#desk').hidden)return
-  firstMemory=rows.find(r=>r.id===firstDay&&r.kind==='timeline')
+  const memory=cloud?await api('milestone',{id:firstDay}):
+   (await api('list')).find(r=>r.id===firstDay&&r.kind==='timeline')
+  if(request!==refreshId||user!==partner||$('#desk').hidden)return
+  firstMemory=memory
   note.hidden=false
   paintKeepsake()
  }catch{/* A network interruption must not prevent the desktop opening. */}
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!$('#desk').hidden&&!$('#desk').inert&&user.slot)refreshKeepsake()
+})
 setInterval(paintKeepsake,15000)
 on('.keepsake button',()=>{
  if(!user.slot)return
