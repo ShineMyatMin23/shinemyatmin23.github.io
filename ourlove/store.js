@@ -64,14 +64,29 @@ export async function api(op,p={}){
   const row=check(await db.from('love_entries').select('info').eq('id',p.id).maybeSingle())
   return row?.info?.kind==='timeline'?{date:row.info.date}:null
  }
- if(op==='list'){
+ if(op==='list'||op==='mail'){
   const {session}=check(await db.auth.getSession())
-  const columns='id,info,shared,updated,media_path'+(session?',love_places(coords),love_photo_details(album,place,favorite)':'')
+  const mail=op==='mail'
+  if(mail&&!['letter','voice'].includes(p.kind))throw Error('Invalid mailbox.')
+  const columns='id,info,shared,updated,media_path'+(mail?',stationery':session?',delivery_at,love_places(coords),love_photo_details(album,place,favorite)':'')
   const rows=[]
   for(let offset=0;;offset+=250){
-   const page=check(await db.from('love_entries').select(columns).order('id').range(offset,offset+249))
-   rows.push(...page.map(r=>({...r.info,id:r.id,updated:r.updated,shared:r.shared,mediaPath:r.media_path,
-    hasMedia:!!r.media_path,...(session?{gps:r.love_places?.coords||null,...r.love_photo_details}:{})})))
+   let query
+   if(mail&&session)query=db.rpc('love_mailbox',{category:p.kind})
+   else{
+    query=db.from('love_entries').select(columns)
+    if(mail)query=query.eq('info->>kind',p.kind)
+   }
+   const page=check(await query.order('id').range(offset,offset+249))
+   for(const r of page){
+    // The database hides pending letters from recipients. Leave the writer's
+    // own pending letters out of other folders, including Timeline.
+    if(!mail&&r.delivery_at&&Date.parse(r.delivery_at)>Date.now())continue
+    const item={...r.info,id:r.id,updated:r.updated,shared:r.shared,mediaPath:r.media_path,hasMedia:!!r.media_path}
+    if(mail)Object.assign(item,{design:r.stationery,sender:r.sender_slot,deliver:r.delivery_at,waiting:!!r.waiting})
+    else if(session)Object.assign(item,{gps:r.love_places?.coords||null,...r.love_photo_details})
+    rows.push(item)
+   }
    if(page.length<250)return rows
   }
  }
@@ -81,7 +96,7 @@ export async function api(op,p={}){
   return dataURL(check(await files.download(p.path)))
  }
  if(op==='save'){
-  const {id,updated,shared,gps,album,place,favorite,mediaPath,...info}=p.item
+  const {id,updated,shared,gps,album,place,favorite,mediaPath,design,deliver,sender,waiting,...info}=p.item
   let path=null
   if(p.media){
    const file=await (await fetch(p.media)).blob()
@@ -92,6 +107,9 @@ export async function api(op,p={}){
    const args={entry:id,details:info,visible:shared,coordinates:gps??null,new_file:path,stamp:updated||null}
    if(info.kind==='photo'){
     check(await db.rpc('love_save_photo',{...args,album_name:album||'',place_name:place||'',is_favorite:!!favorite}))
+   }else if(p.mail||deliver){
+    check(await db.rpc('love_save_mail',{entry:id,details:info,visible:shared,new_file:path,
+     stamp:updated||null,deliver:deliver||null,design:design||'garden'}))
    }else check(await db.rpc('love_save',args))
   }catch(error){
    // A file already attached by the server is protected against deletion.

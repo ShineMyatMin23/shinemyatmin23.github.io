@@ -186,7 +186,7 @@ export function openStory({pane,win,esc,date,today,api,media,partner,notify,firs
       <span class="story-caption">
        <small>${date(r.date)}${badge?'<b>'+badge+'</b>':''}</small>
        <strong>${esc(r.title)}</strong>
-       ${r.body?'<span class="excerpt">'+esc(String(r.body).slice(0,180))+'</span>':''}
+       ${r.body&&!['letter','voice'].includes(r.kind)?'<span class="excerpt">'+esc(String(r.body).slice(0,180))+'</span>':''}
        <span class="story-kind">${label+privacy(r)}</span>
       </span>${glyph('next')}
      </button>

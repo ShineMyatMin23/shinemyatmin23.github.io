@@ -1,7 +1,7 @@
 import {play,stopSound} from './art.js?v=9'
 import {openComputer} from './computer.js?v=9'
 import {apps,icon} from './icons.js?v=9'
-import {api,cloud} from './store.js?v=6'
+import {api,cloud} from './store.js?v=7'
 import {dataURL,embed,musicLink} from './media.js'
 let book,storyPosition
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
@@ -10,7 +10,7 @@ const demo=!!document.querySelector('meta[name=demo]')
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 const date=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
-let user={slot:0},items=[],timer,gameTimer,recorder,screen=0
+let user={slot:0},items=[],timer,gameTimer,screen=0
 const notify=error=>{
  const msg=error?.message||String(error)
  toast.textContent=msg
@@ -19,9 +19,9 @@ const notify=error=>{
 const run=fn=>async e=>{try{await fn(e)}catch(err){notify(err)}}
 function on(s,fn){const el=$(s);if(el)el.onclick=run(fn)}
 function cleanup(){
- book?.dispose();book=null;win.classList.remove('photo-book','story-book','story-detail')
+ book?.dispose();book=null;win.classList.remove('photo-book','story-book','story-detail','postbox','post-page')
  clearInterval(gameTimer);screen++
- if(recorder){recorder.onstop=null;recorder.stream.getTracks().forEach(t=>t.stop());recorder=null}
+
  toast.textContent=''
 }
 function show(title,html,small=false){
@@ -191,13 +191,13 @@ on('.keepsake button',()=>{
  if(!user.slot)return
  return timeline({setup:!firstMemory})
 })
-const empty={letter:'Write a letter for the next time you miss each other.',note:'Keep the little things you want to remember.',voice:'Leave a message in your own voice.',plans:'Where should we go on our next date?',music:'Upload a song or save a link to your playlist.'}
-const names={letter:'letter',note:'note',voice:'voice memo',plans:'date idea',music:'song'}
+const empty={note:'Keep the little things you want to remember.',plans:'Where should we go on our next date?',music:'Upload a song or save a link to your playlist.'}
+const names={note:'note',plans:'date idea',music:'song'}
 function media(row){return api('media',{id:row.id,path:row.mediaPath})}
 async function timeline(position={}){
  show(apps.timeline,'<p>Opening…</p>')
  const ticket=screen
- const {openStory}=await import('./story.js?v=1')
+ const {openStory}=await import('./story.js?v=2')
  if(ticket!==screen||!win.open)return
  storyPosition=position
  book=openStory({pane,win,esc,date,today,notify,api,media,partner:!!user.slot,firstDay,position,
@@ -222,7 +222,17 @@ async function photos(kind,selected){
   timeline:run(()=>backTo('timeline'))})
  await book.start(kind,selected)
 }
+async function mailbox(kind,selected){
+ show(apps[kind],'<p>Opening…</p>')
+ const ticket=screen
+ const {openMail}=await import('./mail.js?v=1')
+ if(ticket!==screen||!win.open)return
+ book=openMail({pane,win,esc,today,date,notify,api,media,slot:user.slot,stopSound,
+  backToStory:()=>backTo('timeline')})
+ await book.start(kind,selected)
+}
 async function folder(kind){
+ if(kind==='letter'||kind==='voice')return mailbox(kind)
  if(kind==='game')return game()
  if(kind==='timeline')return timeline()
  if(kind==='photo'||kind==='map')return photos(kind)
@@ -244,7 +254,8 @@ async function folder(kind){
 }
 async function detail(r,from){
  if(r.kind==='photo')return photos('photo',r)
- const i=items.indexOf(r),audio=['music','voice'].includes(r.kind)
+ if(r.kind==='letter'||r.kind==='voice')return mailbox(r.kind,r)
+ const i=items.indexOf(r),audio=r.kind==='music'
  const nav='<div class="row"><button class="link" id="list">‹ '+apps[from]+'</button><span>'+date(r.date)+'</span></div>'
  const actions=user.slot?'<div class="row"><button class="btn" id="edit">Edit</button><button class="link" id="del">Delete</button></div>':''
  const gallery=items.length>1?'<div class="row"><button class="btn" id="prev">‹ Prev</button><small>'+(i+1)+' / '+items.length+'</small><button class="btn" id="next">Next ›</button></div>':''
@@ -283,11 +294,10 @@ async function detail(r,from){
 }
 
 function edit(kind,r,from){
- const audio=kind==='voice'||kind==='music',music=kind==='music'
+ const audio=kind==='music',music=audio
  const upload=audio?'<label>'+(r?'Replace file (optional)':'Audio file · up to 16 MB')+'<input type="file" id="file" accept="'+('audio/*,.m4a,.mp3')+'"></label><small id="fileinfo"></small>':''
  const check=(name,label,v)=>'<label class="check"><input type="checkbox" name="'+name+'" '+(v?'checked':'')+'>'+label+'</label>'
- const record=kind==='voice'?'<button type="button" class="btn" id="record">● Record a message</button><audio hidden controls></audio>':''
- show((r?'Edit ':'New ')+names[kind],'<form>'+upload+record+(music?'<label>Or paste an HTTPS song link<input type="url" name="link" placeholder="YouTube, Spotify or another link" value="'+esc(r?.link)+'"></label>':'')+
+ show((r?'Edit ':'New ')+names[kind],'<form>'+upload+(music?'<label>Or paste an HTTPS song link<input type="url" name="link" placeholder="YouTube, Spotify or another link" value="'+esc(r?.link)+'"></label>':'')+
  '<label>Title<input required name="title" maxlength="120" value="'+esc(r?.title)+'" placeholder="Give this memory a name"></label>'+
  '<label>Date<input required type="date" name="date" value="'+esc(r?.date||today())+'"></label>'+
  '<label>Message<textarea name="body" maxlength="15000" '+(!audio?'required':'')+'>'+esc(r?.body)+'</textarea></label>' +
@@ -306,30 +316,6 @@ function edit(kind,r,from){
    content=await dataURL(file);info.textContent='Ready to save.'
   }catch(e){input.value='';info.textContent=e.message;throw e}
   finally{save.disabled=false}
- })
- on('#record',async()=>{
-  if(recorder){recorder.stop();return}
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Recording requires localhost or HTTPS. You can upload an audio file instead.')
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true})
-  if(!f.isConnected){stream.getTracks().forEach(t=>t.stop());return}
-  try{
-   const rec=new MediaRecorder(stream),chunks=[]
-   recorder=rec
-   rec.ondataavailable=e=>chunks.push(e.data)
-   rec.onstop=run(async()=>{
-    stream.getTracks().forEach(t=>t.stop());recorder=null
-    const blob=new Blob(chunks,{type:rec.mimeType.split(';')[0]})
-    try{
-     if(blob.size>16000000)throw Error('That recording is too long. Please try a shorter one.')
-     content=await dataURL(blob)
-     if(!f.isConnected)return
-     const player=$('#pane audio');player.src=content;player.hidden=false
-     input.value='';info.textContent='Recording ready.'
-    }finally{save.disabled=false;input.disabled=false;if(f.isConnected)$('#record').textContent='● Record again'}
-   })
-   rec.start();input.disabled=true;save.disabled=true;$('#record').textContent='■ Stop recording'
-   setTimeout(()=>{if(rec.state==='recording')rec.stop()},180000)
-  }catch(e){stream.getTracks().forEach(t=>t.stop());recorder=null;throw e}
  })
  formSubmit(async fields=>{
   const link=fields.link?.trim()||''
