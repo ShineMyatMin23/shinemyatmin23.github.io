@@ -55,8 +55,9 @@ dialog.songbook{width:min(926px,94vw)}
 .spinning .power{background:#ffec91;box-shadow:0 0 0 .6cqw #91642e,0 0 3cqw 1cqw #ffdc6b}
 .song-seek,.transport,.song-links,.song-manage,.song-heading,.side-label{display:flex;align-items:center;gap:10px}
 .song-seek{margin:4px auto 0;font:12px/1 system-ui;font-variant-numeric:tabular-nums;max-width:336px}
+.song-seek span{flex:none;white-space:nowrap}
 .songbook .song-seek input[type=range]{
- cursor:pointer;min-height:36px;padding:0;margin:0;accent-color:#476343;background:transparent;border:0
+ flex:1 1 0;min-width:0;cursor:pointer;min-height:36px;padding:0;margin:0;accent-color:#476343;background:transparent;border:0
 }
 .song-seek input:disabled{opacity:.55}
 .transport{justify-content:center;position:relative;max-width:300px;margin:1px auto 10px}
@@ -83,7 +84,7 @@ dialog.songbook{width:min(926px,94vw)}
 .song-heading small{font-size:12px}
 .song-shelf .book-search{margin-top:12px}
 .song-shelf .book-search input[type=search]{width:100%}
-.song-list{max-height:53dvh;overflow:auto;overscroll-behavior:contain;padding:3px}
+.song-list{max-height:min(59dvh,490px);overflow:auto;overscroll-behavior:contain;padding:3px}
 .song-welcome,.song-retry{margin-top:9px;font:italic 17px/1.4 Georgia,serif;color:#75634c;text-wrap:pretty}
 .side-label{margin:20px 0 10px;gap:13px}
 .side-label i{height:1px;background:#c6ac716e;flex:1}
