@@ -1,0 +1,156 @@
+/* A shared, paper-lined window for the album and atlas. */
+dialog.photo-book{
+ width:min(978px,94vw);max-height:92dvh;background:#fff9ec;color:#354832;
+ font:15px/1.5 system-ui,sans-serif;border:1px solid #8e885f;border-radius:20px;
+ box-shadow:0 28px 92px #172b28a1,0 3px 10px #594d292b;
+}
+.photo-book::backdrop{background:#142a2470;backdrop-filter:blur(5px)}
+.photo-book .bar{padding:10px 20px 10px 26px;background:#f6edda;border-bottom:1px solid #b5a47570}
+.photo-book .bar strong,.photo-book h2,.photo-book h3{font:400 clamp(24px,2.5vw,32px)/1.15 Georgia,serif;letter-spacing:-.035em;margin:0}
+.photo-book .bar strong:before{content:'❧';font-size:.84em;color:#78875a;margin-right:10px}
+.photo-book #close{width:37px;height:37px;border-radius:50%;border:1px solid #9d9b7875;background:#fffdf3;box-shadow:none;font:24px/1 Georgia,serif}
+.photo-book #pane{padding:18px 26px 26px}
+.photo-book button,.photo-book input,.photo-book textarea{font-family:inherit}
+.photo-book button{font-size:14px;font-weight:600}
+.photo-book svg{width:18px;height:18px}
+.photo-book small,.atlas-hint,.page-number{font-size:13px;line-height:1.45;color:#675f4a}
+.book-nav,.view-actions,.section-tabs,.plain,.leaf,.book-filters,.shelf,.place-title,.book-check,.save-row,.pin-tools,.aim-controls,.map-private,.pin-card,.book-search{display:flex;align-items:center;gap:9px}
+.book-nav,.shelf,.place-title,.save-row,.pin-tools,.aim-controls{justify-content:space-between;flex-wrap:wrap}
+.book-nav{margin-bottom:18px}
+.section-tabs{gap:5px}
+.section-tabs button,.book-filters button,.plain,.leaf{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ border-radius:30px;padding:9px 14px;min-height:41px
+}
+.section-tabs [aria-pressed=true],.book-filters [aria-pressed=true]{color:#304a2b;background:#e0e6cd}
+.section-tabs button:hover,.book-filters button:hover,.plain:hover{background:#4755310d}
+.leaf{color:#405939;background:#fffdf3;border:1px solid #71825885}
+.leaf.solid{background:#405a3a;color:#fffdf2;border-color:#405a3a;padding-inline:19px}
+.plain{color:#425e3e;padding-inline:7px;text-align:left}
+.shelf{border-block:1px solid #cdc3a477;padding:10px 0;margin-bottom:20px}
+.book-filters{gap:4px;flex-wrap:wrap}
+.book-filters button{font-size:13px;padding:7px 12px;min-height:36px}
+.book-filters strong{font:italic 21px Georgia,serif;overflow-wrap:anywhere}
+.book-search{position:relative;min-width:0}
+.book-search svg{position:absolute;left:11px;color:#6f7957}
+.photo-book input:not([type=checkbox]),.photo-book textarea{background:#fffdfa;border:1px solid #c3b99b;border-radius:10px;min-height:42px;padding:10px;font:16px system-ui,sans-serif;color:#344232;box-sizing:border-box}
+.photo-book .book-search input[type=search]{width:205px;padding:7px 12px 7px 36px;border-radius:24px}
+.photo-book input:focus-visible,.photo-book textarea:focus-visible{outline:2px solid #688c70;outline-offset:2px}
+.print-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(177px,100%),1fr));gap:19px 16px}
+.print-grid h3{grid-column:1/-1;font-size:23px;margin-top:12px}
+.print{position:relative;padding:9px 9px 13px;text-align:left;background:#fffef9;border:1px solid #e5ddc9;box-shadow:1px 3px 9px #61421918;border-radius:4px;min-width:0;transition:transform .23s}
+.print:hover{transform:rotate(-1.5deg) translateY(-3px)}
+.print img,.pin-card img{display:block;aspect-ratio:1;object-fit:cover;width:100%;background:linear-gradient(120deg,#e5e6d4,#f8f2e3);border-radius:2px}
+.print b,.print small,.pin-card b,.pin-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.print b{font:400 18px/1.35 Georgia,serif;padding:8px 2px 1px}
+.print small{font-size:12px;padding-inline:2px}
+.loved{position:absolute;top:15px;right:15px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:ivory;color:#b74732;font:19px Georgia,serif}
+.covers .print{box-shadow:2px 3px #e1d3b8,4px 6px #f8f4de,4px 6px 8px #59432233}
+.covers .print:before,.prints:before{content:'';width:33%;height:21px;position:absolute;top:-6px;left:33%;background:#b3bf8ec7;transform:rotate(-4deg);z-index:1}
+.book-blank{padding:clamp(32px,6dvh,76px) 20px;text-align:center;background:#f7eed8 url(paper.webp) center/cover;border-radius:14px}
+.prints{width:min(62%,245px);position:relative;margin:0 auto 34px;aspect-ratio:1.65}
+.prints i{position:absolute;width:65%;aspect-ratio:1.04;left:0;top:0;border:8px solid #fffef8;border-bottom-width:26px;background:url(meadow.webp) 85% center/cover;transform:rotate(-12deg);box-shadow:1px 6px 13px #553f232f}
+.prints i+i{left:auto;right:0;transform:rotate(9deg);background-image:url(swanlake.webp);background-position:94% center}
+.photo-book #pane .book-blank p{max-width:380px;margin:12px auto 20px;text-wrap:balance;color:#6e624b}
+.no-match{padding:38px;text-align:center}
+.view-actions #fav{padding-inline:11px;color:#ac452f}
+#fav[aria-pressed=true] svg{fill:currentColor}
+.lightbox{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;align-items:center}
+.exposure{position:relative;display:grid;align-items:center;min-height:240px;background:#eee8d9;border:10px solid white;box-shadow:0 2px 10px #54382925}
+.exposure .picture{border-radius:0;max-height:60dvh;width:100%;object-fit:contain;touch-action:pan-y pinch-zoom}
+.exposure button{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #fff8ddc7;display:grid;place-items:center;border-radius:50%;width:40px;height:40px;background:#22332f99;color:white}
+#prev{left:7px}#next{right:7px}
+.lightbox h2{margin:10px 0 14px}
+.lightbox article p{white-space:pre-wrap;color:#594d3c}
+.lightbox article .plain{display:flex;justify-content:flex-start;max-width:100%;overflow-wrap:anywhere}
+.lightbox .external{font-size:13px}
+.photo-book #del{margin-top:12px;color:#994827;font-weight:500}
+.page-number{text-align:center;margin-top:14px}
+.atlas-spread{display:grid;grid-template-columns:minmax(0,1.64fr) minmax(0,1fr);align-items:center;gap:25px}
+.map-leaf{min-width:0}
+.atlas-panel{
+ position:relative;border-radius:15px;border:1px solid #c8b28891;
+ background:linear-gradient(#fff9e558,#fffae833),url(paper.webp) center/cover;
+ box-shadow:inset 0 0 30px #c499591f;overflow:hidden;
+}
+.atlas-panel canvas{width:100%;height:clamp(310px,50dvh,466px);display:block;touch-action:none;cursor:grab}
+.atlas-panel canvas:active{cursor:grabbing}
+.atlas-panel canvas:focus-visible{outline:3px solid #305c4b;outline-offset:-4px}
+.north{position:absolute;top:16px;left:19px;pointer-events:none;text-align:center;color:#705427;font:14px/1.2 Georgia,serif}
+.zoom-keys{position:absolute;bottom:12px;right:12px;display:flex;flex-direction:column;gap:5px}
+.zoom-keys button{width:39px;height:39px;display:grid;place-items:center;border-radius:50%;border:1px solid #a7945f73;background:#fffceeef;box-shadow:0 2px 6px #57422217}
+.atlas-hint{text-align:center;margin-top:9px}
+.pin-list{max-height:min(39dvh,360px);overflow-y:auto;padding-right:2px}
+.place-title{padding-bottom:12px;border-bottom:1px solid #d2c6a7}
+.place-title span{font-size:13px}
+.pin-card{width:100%;padding:11px 0;text-align:left;border-bottom:1px solid #d8ccb466}
+.pin-card img{width:54px;border-radius:7px}
+.pin-card span{min-width:0;flex:1}
+.pin-card small{margin-top:3px}
+.map-private{margin-top:16px}
+.places p{padding-top:12px;color:#615744}
+.private-globe{padding:18px 8px;text-align:center}
+.private-globe>svg{width:28px;height:28px;color:#a18549;margin-bottom:10px}
+.photo-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px 27px}
+.photo-form .fields,.photo-form .draft,.pin-editor[open]{display:flex;flex-direction:column;gap:12px;min-width:0}
+.photo-form label,.pin-editor summary{font-size:14px;font-weight:600;min-width:0}
+.photo-form textarea{min-height:80px}
+.choose{position:relative;border:1px dashed #9ba680;border-radius:12px;background:#eceddd;min-height:184px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;cursor:pointer}
+.choose span{display:flex;align-items:center;gap:7px}
+.choose img{width:100%;max-height:34dvh;object-fit:contain}
+.choose:focus-within{outline:2px solid #578355}
+.choose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pin-editor{background:#eeefdf;border-radius:12px;padding:12px 14px;min-width:0}
+.pin-editor summary{cursor:pointer}
+.pin-editor label{margin-top:10px}
+.coord-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pin-tools{gap:0}
+.pin-tools button{font-size:13px;padding-inline:2px}
+.picker canvas{height:275px}
+.sight{position:absolute;top:50%;left:50%;pointer-events:none;transform:translate(-50%,-50%);color:#922d1e;font:32px/1 system-ui;text-shadow:0 0 2px white}
+.aim-controls{margin-block:7px;font-size:12px}
+.save-row{grid-column:1/-1;border-top:1px solid #c1b08c77;padding-top:13px}
+@media(max-width:720px){
+ dialog.photo-book{width:96vw;max-height:94dvh;border-radius:16px}
+ .photo-book .bar{padding:8px 13px}
+ .photo-book #pane{padding:12px}
+ .photo-book .bar strong{font-size:23px}
+ .photo-book button{font-size:13px}
+ .book-nav,.section-tabs,.shelf,.book-filters{gap:3px}
+ .book-nav{margin-bottom:13px}
+ .section-tabs button,.leaf,.book-filters button,.leaf.solid{padding-inline:9px;gap:5px;font-size:13px}
+ .section-tabs button svg{display:none}
+ .book-nav small{font-size:11px}
+ .book-search{margin-top:7px}
+ .book-search,.photo-book .book-search input[type=search]{width:100%}
+ .print-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+ .print{padding:6px 6px 9px}
+ .print small{font-size:11px}.print b{font-size:16px}
+ .atlas-spread,.lightbox,.photo-form{grid-template-columns:minmax(0,1fr);gap:14px}
+ .photo-book .book-blank{padding:45px 12px}
+ .prints i{border-width:5px;border-bottom-width:16px}
+ .atlas-panel canvas{height:min(41dvh,87vw,380px)}
+ .picker canvas{height:min(36dvh,70vw)}
+ .zoom-keys{bottom:6px;right:6px}
+ .zoom-keys button{width:36px;height:36px}
+ .north{top:12px;left:13px}
+ .private-globe{padding:6px 2px 12px}
+ .private-globe>svg{display:none}
+ .exposure{min-height:180px;border-width:6px}
+ .exposure .picture{max-height:46dvh}
+ .choose img{max-height:24dvh}
+ .choose{min-height:135px}
+ .lightbox article{padding:0 5px}
+ .view-actions{gap:4px}
+ .save-row{gap:3px}
+}
+@media(max-width:370px){
+ .section-tabs button,.leaf.solid,.book-filters button{font-size:12px;padding-inline:6px}
+ .book-nav small{font-size:10px}
+ .book-nav>.solid svg{display:none}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .atlas-spread{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+ .atlas-panel canvas{height:62dvh}
+ .atlas-hint{font-size:11px}
+}

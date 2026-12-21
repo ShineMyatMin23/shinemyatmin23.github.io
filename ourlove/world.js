@@ -1,61 +1,242 @@
-// Simplified coastlines in longitude / latitude. No map tile requests are sent.
-const land=[
-'-168 66 -154 71 -142 69 -122 70 -106 66 -91 70 -83 63 -95 59 -84 51 -78 53 -77 62 -67 58 -55 50 -65 46 -72 42 -75 39 -81 32 -80 25 -85 30 -94 29 -97 24 -95 19 -90 19 -87 22 -86 16 -83 15 -82 9 -77 8 -79 6 -88 13 -96 16 -104 19 -111 28 -115 32 -110 22 -117 32 -124 40 -124 48 -130 55 -141 60 -153 58 -165 54 -159 60 -166 64',
-'-81 8 -73 12 -62 10 -50 3 -48 -1 -35 -6 -39 -17 -42 -23 -49 -26 -54 -34 -59 -38 -65 -41 -66 -49 -61 -55 -72 -54 -75 -46 -73 -35 -70 -20 -78 -10 -81 -4',
-'-52 60 -61 68 -73 77 -54 83 -20 81 -17 73 -31 68 -42 60','-93 73 -107 75 -105 80 -75 82 -68 77 -60 67 -70 64 -81 72',
-'-17 15 -16 27 -6 36 11 37 13 33 20 31 31 32 35 23 43 12 51 12 49 4 42 -3 40 -12 35 -19 33 -27 27 -34 19 -35 12 -18 13 -8 9 1 9 5 3 6 -5 5 -12 7',
-'-9 37 -9 43 -2 44 -5 49 4 52 8 55 12 54 14 56 20 55 24 60 17 59 12 55 5 60 11 65 25 71 40 67 45 68 53 69 63 68 72 72 82 71 100 77 116 73 127 73 141 70 150 72 170 69 180 66 172 61 162 60 158 51 156 59 141 58 137 51 141 46 135 43 129 40 129 35 126 34 124 40 118 39 122 31 119 25 110 21 106 21 109 13 105 9 103 11 100 14 100 7 104 1 101 3 98 10 97 16 94 17 90 22 87 21 81 16 80 9 77 8 73 17 70 21 67 24 58 25 55 27 50 30 56 23 59 23 53 16 44 13 39 22 35 31 36 36 29 36 27 41 20 40 23 36 18 40 14 45 16 39 12 42 9 44 3 42 -1 38',
-'130 31 132 34 139 36 142 42 145 44 143 40 141 35 135 33','120 25 122 25 121 21','120 19 124 15 126 7 123 7 119 12',
-'95 6 101 2 106 -6 115 -8 114 -9 104 -7 98 0','109 1 116 7 119 4 117 -4 111 -3','131 -2 140 -2 151 -8 146 -10 140 -6',
-'113 -22 121 -18 130 -12 136 -15 141 -18 143 -10 147 -18 153 -26 150 -36 143 -39 133 -32 125 -33 116 -35','145 -41 149 -41 147 -44','166 -46 174 -39 174 -35 178 -39 172 -44',
-'49 -12 51 -16 46 -26 43 -24 44 -17','-8 50 -5 58 -2 57 2 51','-11 52 -7 55 -6 51','-24 64 -18 67 -13 64','79 9 82 7 81 5'
-].map(line=>line.split(' ').map(Number))
-export function drawMap(canvas,items,open){
- const c=canvas.getContext('2d')
- let scale=1,dx=0,dy=0,start,markers=[]
- canvas.style='width:100%;height:clamp(220px,43svh,360px);touch-action:none;border-radius:9px;cursor:grab'
- const paint=()=>{
-  const w=canvas.clientWidth,h=canvas.clientHeight
-  canvas.width=w*2;canvas.height=h*2;c.scale(2,2)
-  const k=Math.min(w/360,h/175)*scale
-  const px=lon=>w/2+dx+lon*k,py=lat=>h/2+dy-(lat-10)*k
-  c.fillStyle='#bfe3ed';c.fillRect(0,0,w,h)
-  c.strokeStyle='#ffffff60';c.beginPath()
-  for(let i=-180;i<=180;i+=30){c.moveTo(px(i),0);c.lineTo(px(i),h);c.moveTo(0,py(i));c.lineTo(w,py(i))}
-  c.stroke()
-  c.fillStyle='#fff3cd';c.strokeStyle='#908e67'
-  for(const l of land){c.beginPath();for(let i=0;i<l.length;i+=2)c.lineTo(px(l[i]),py(l[i+1]));c.closePath();c.fill();c.stroke()}
-  markers=items.map(r=>{
-   const [lat,lon]=r.gps,x=px(lon),y=py(lat)
-   c.fillStyle='#b34e23';c.font='bold 26px Georgia';c.textAlign='center'
-   c.strokeStyle='#fff';c.lineWidth=4;c.strokeText('♥',x,y);c.fillText('♥',x,y)
-   return {x,y,r}
-  })
+import atlas from './atlas.js'
+
+const rad=Math.PI/180
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+const wrap=x=>((x+180)%360+360)%360-180
+export const validPin=g=>Array.isArray(g)&&g.length===2&&g.every(Number.isFinite)&&Math.abs(g[0])<=90&&Math.abs(g[1])<=180
+const arcs=atlas.arcs.map(arc=>{
+ let x=0,y=0
+ const {scale,translate}=atlas.transform
+ return arc.map(([dx,dy])=>[(x+=dx)*scale[0]+translate[0],(y+=dy)*scale[1]+translate[1]])
+})
+function sphere(lat,lon){
+ const c=Math.cos(lat*rad)
+ return [c*Math.sin(lon*rad),Math.sin(lat*rad),c*Math.cos(lon*rad)]
+}
+const regions=[]
+for(const [code,polygons] of atlas.countries){
+ for(const polygon of polygons){
+  const paths=polygon.map(ring=>ring.flatMap(n=>n<0?arcs[~n].slice().reverse():arcs[n]))
+  const xs=paths[0].map(p=>p[0]),ys=paths[0].map(p=>p[1])
+  regions.push({code,paths,west:Math.min(...xs),east:Math.max(...xs),north:Math.max(...ys),south:Math.min(...ys),
+   curves:paths.map(path=>path.map(([lon,lat])=>sphere(lat,lon)))})
  }
- canvas.onpointerdown=e=>{start=[e.clientX,e.clientY,dx,dy];canvas.setPointerCapture(e.pointerId)}
- canvas.onpointermove=e=>{if(start){dx=start[2]+e.clientX-start[0];dy=start[3]+e.clientY-start[1];paint()}}
- canvas.onpointercancel=()=>start=null
- canvas.onpointerup=e=>{
-  if(!start)return
-  if(Math.hypot(e.clientX-start[0],e.clientY-start[1])<6){
-   const distance=m=>Math.hypot(m.x-e.offsetX,m.y-8-e.offsetY)
-   const match=markers.filter(m=>distance(m)<18).sort((a,b)=>distance(a)-distance(b))[0]
-   if(match)open(match.r)
+}
+function inside(ring,lat,lon){
+ let hit=false
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+  const [x,y]=ring[i],[u,v]=ring[j]
+  if((y>lat)!==(v>lat)&&lon<x+(u-x)*(lat-y)/(v-y))hit=!hit
+ }
+ return hit
+}
+const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null
+export function regionFor(g){
+ if(!validPin(g))return ''
+ const [lat,lon]=g
+ const match=regions.find(r=>lat<=r.north&&lat>=r.south&&lon>=r.west&&lon<=r.east&&
+  inside(r.paths[0],lat,lon)&&!r.paths.slice(1).some(path=>inside(path,lat,lon)))
+ return match?(names?.of(match.code)||match.code):''
+}
+export function position([lat,lon]){
+ return Math.abs(lat).toFixed(3)+'°'+(lat<0?'S':'N')+'  '+Math.abs(lon).toFixed(3)+'°'+(lon<0?'W':'E')
+}
+// Orthographic globe. Rotate precomputed points instead of distorting a flat map.
+export function camera([lat,lon]){
+ const s=Math.sin(lon*rad),c=Math.cos(lon*rad),u=Math.sin(lat*rad),v=Math.cos(lat*rad)
+ function project([x,y,z]){
+  const depth=x*s+z*c
+  return [x*c-z*s,depth*u-y*v,depth*v+y*u]
+ }
+ function invert(x,y){
+  if(x*x+y*y>1)return null
+  const z=Math.sqrt(1-x*x-y*y)
+  return [Math.asin(clamp(z*u-y*v,-1,1))/rad,wrap(lon+Math.atan2(x,z*v+y*u)/rad)]
+ }
+ return {project,invert}
+}
+const lines=[]
+for(let meridian=-180;meridian<180;meridian+=15){
+ const points=[]
+ for(let lat=-90;lat<=90;lat+=3)points.push(sphere(lat,meridian))
+ lines.push(points)
+}
+for(let parallel=-75;parallel<=75;parallel+=15){
+ const points=[]
+ for(let lon=-180;lon<=180;lon+=3)points.push(sphere(parallel,lon))
+ lines.push(points)
+}
+const labels=[
+ [23,83,'ASIA'],[11,19,'AFRICA'],[-26,134,'OCEANIA'],[52,17,'EUROPE'],[47,-107,'N. AMERICA'],[-13,-58,'S. AMERICA']
+]
+export function clusters(projected){
+ const groups=[]
+ for(const p of projected){
+  const match=groups.find(g=>Math.hypot(g.x-p.x,g.y-p.y)<36)
+  if(match)match.rows.push(p.row)
+  else groups.push({...p,rows:[p.row]})
+ }
+ return groups
+}
+// Connect the visible runs of a country along the horizon, never across the globe.
+function outline(c,points,project,r){
+ let first=-1
+ for(let i=0;i<points.length;i++)if(project(points[i])[2]>=0){first=i;break}
+ if(first<0)return
+ let prev=project(points[first]),edge
+ c.moveTo(prev[0]*r,prev[1]*r)
+ for(let j=1;j<=points.length;j++){
+  const p=project(points[(first+j)%points.length])
+  if((prev[2]>=0)!==(p[2]>=0)){
+   const t=prev[2]/(prev[2]-p[2])
+   const angle=Math.atan2(prev[1]+(p[1]-prev[1])*t,prev[0]+(p[0]-prev[0])*t)
+   if(p[2]<0){edge=angle;c.lineTo(r*Math.cos(angle),r*Math.sin(angle))}
+   else c.arc(0,0,r,edge,angle,Math.sin(angle-edge)<0)
   }
-  start=null
+  if(p[2]>=0)c.lineTo(p[0]*r,p[1]*r)
+  prev=p
  }
- if(items.length){
-  const lats=items.map(r=>r.gps[0]),lons=items.map(r=>r.gps[1])
-  const west=Math.min(...lons),east=Math.max(...lons),south=Math.min(...lats),north=Math.max(...lats)
-  const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(w/360,h/175)
-  scale=Math.max(1,Math.min(8,w/(k*(east-west+25)),h/(k*(north-south+25))))
-  dx=-k*scale*(west+east)/2
-  dy=k*scale*((south+north)/2-10)
+ c.closePath()
+}
+
+export function globe(canvas,rows,{select,aim,focus}={}){
+ const c=canvas.getContext('2d')
+ if(!c)return null
+ const pins=rows.filter(r=>validPin(r.gps)).map(row=>({row,point:sphere(...row.gps)}))
+ const initial=focus||pins[0]?.row.gps||[21,99]
+ let center=initial.slice(),zoom=focus?2.6:1,width,height,radius,markers=[],frame,disposed=false
+ const controls=canvas.parentElement
+ const projectPin=(p,project)=>{
+  const [x,y,z]=project(p.point)
+  return {...p,x:x*radius,y:y*radius,z}
  }
+ function paint(){
+  frame=null
+  if(disposed||!canvas.isConnected)return
+  width=canvas.clientWidth;height=canvas.clientHeight
+  if(!width||!height)return
+  const dpr=Math.min(2,window.devicePixelRatio||1)
+  if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){
+   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)
+  }
+  c.setTransform(dpr,0,0,dpr,0,0)
+  c.clearRect(0,0,width,height)
+  c.translate(width/2,height/2)
+  const r=radius=Math.min(width,height)*.446*zoom
+  const {project}=camera(center)
+  c.save()
+  const sea=c.createRadialGradient(-r*.38,-r*.42,0,0,0,r*1.08)
+  sea.addColorStop(0,'#a7dedc');sea.addColorStop(.56,'#67adb6');sea.addColorStop(1,'#275d72')
+  c.beginPath();c.arc(0,0,r,0,Math.PI*2)
+  c.shadowColor='#1d493d60';c.shadowBlur=17*dpr;c.shadowOffsetY=8*dpr
+  c.fillStyle=sea;c.fill()
+  c.shadowColor='transparent';c.clip()
+  c.strokeStyle='#e8faff55';c.lineWidth=.65;c.beginPath()
+  for(const line of lines){
+   let down=false
+   for(const pt of line){
+    const [x,y,z]=project(pt)
+    if(z>0){
+     if(down)c.lineTo(x*r,y*r)
+     else c.moveTo(x*r,y*r)
+    }
+    down=z>0
+   }
+  }
+  c.stroke()
+  c.lineWidth=.68;c.lineJoin='round';c.strokeStyle='#8b996d'
+  const tones=['#e8dfad','#dde1a8','#f2deac','#e2d9a6','#e9e7bd']
+  for(const region of regions){
+   c.beginPath()
+   for(const path of region.curves)outline(c,path,project,r)
+   c.fillStyle=tones[(region.code.charCodeAt(0)+region.code.charCodeAt(1))%tones.length]
+   c.fill('evenodd');c.stroke()
+  }
+  const wash=c.createRadialGradient(-r*.25,-r*.32,r*.22,0,0,r)
+  wash.addColorStop(0,'#fffff11a');wash.addColorStop(.73,'#36543704');wash.addColorStop(.97,'#1c39344d');wash.addColorStop(1,'#eafdfa55')
+  c.fillStyle=wash;c.fillRect(-r,-r,2*r,2*r)
+  const projected=pins.map(p=>projectPin(p,project)).filter(p=>p.z>.005&&Math.abs(p.x)<=width/2+10&&Math.abs(p.y)<=height/2+34)
+  markers=clusters(projected)
+  c.textAlign='center';c.textBaseline='middle'
+  if(zoom<2.7&&!aim){
+   c.fillStyle='#434d32';c.font='bold 10px Georgia'
+   for(const [lat,lon,name] of labels){
+    const [x,y,z]=project(sphere(lat,lon))
+    if(z>.48&&!markers.some(m=>Math.hypot(m.x-x*r,m.y-16-y*r)<50))c.fillText(name,x*r,y*r)
+   }
+  }
+  c.restore()
+  for(const [extra,color,weight] of [[0,'#fff8dc',2],[3,'#ac8e52',1.4],[7,'#b2935666',1]]){
+   c.strokeStyle=color;c.lineWidth=weight;c.beginPath();c.arc(0,0,r+extra,0,Math.PI*2);c.stroke()
+  }
+  for(const m of markers){
+   c.save();c.translate(m.x,m.y)
+   c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-4,-6,-14,-12,-14,-21)
+   c.arc(0,-21,14,Math.PI,2*Math.PI);c.bezierCurveTo(14,-12,4,-6,0,0)
+   c.lineWidth=2;c.strokeStyle='#fffce9';c.fillStyle='#b6452c';c.shadowColor='#342c2b6e';c.shadowBlur=4*dpr
+   c.fill();c.stroke();c.shadowColor='transparent'
+   c.fillStyle='#fffbec';c.font='bold 14px system-ui';c.textBaseline='middle';c.textAlign='center'
+   c.fillText(m.rows.length>1?String(m.rows.length):'♥',0,-21);c.restore()
+  }
+  if(aim)aim(center.slice())
+ }
+ const queue=()=>{if(!frame&&!disposed)frame=requestAnimationFrame(paint)}
+ const change=f=>{zoom=clamp(zoom*f,1,80);queue()}
+ const set=(coords,z=zoom)=>{center=coords.slice();zoom=z;queue()}
+ const reset=()=>set(initial,1)
+ controls.querySelector('[data-zoom=in]').onclick=()=>change(1.65)
+ controls.querySelector('[data-zoom=out]').onclick=()=>change(1/1.65)
+ controls.querySelector('[data-zoom=reset]').onclick=reset
+ const touches=new Map()
+ let moved=false
+ const span=()=>{
+  const [a,b]=touches.values()
+  return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
+ }
+ function pan(dx,dy){
+  center=[clamp(center[0]+dy/radius/rad,-90,90),wrap(center[1]-dx/radius/rad/Math.max(.3,Math.cos(center[0]*rad)))]
+  queue()
+ }
+ canvas.onpointerdown=e=>{
+  if(!radius||e.button!==0)return
+  canvas.setPointerCapture(e.pointerId)
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  moved=touches.size>1
+ }
+ canvas.onpointermove=e=>{
+  const last=touches.get(e.pointerId)
+  if(!last)return
+  const dx=e.clientX-last.x,dy=e.clientY-last.y
+  if(!moved&&Math.hypot(dx,dy)<5)return
+  moved=true
+  const before=touches.size===2?span():0
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
+  if(before)change(span()/before)
+  else if(touches.size===1)pan(dx,dy)
+ }
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>touches.delete(e.pointerId)
+ canvas.onpointerup=e=>{
+  if(!touches.delete(e.pointerId)||moved)return
+  const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left-width/2,y=e.clientY-rect.top-height/2
+  const distance=m=>Math.hypot(m.x-x,m.y-y-17)
+  const hit=markers.filter(m=>distance(m)<24).sort((a,b)=>distance(a)-distance(b))[0]
+  if(hit&&select){select(hit.rows);return}
+  const point=camera(center).invert(x/radius,y/radius)
+  if(point)set(point)
+ }
+ canvas.onwheel=e=>{e.preventDefault();change(Math.exp(-clamp(e.deltaY,-100,100)*.004))}
+ canvas.onkeydown=e=>{
+  const key=e.key
+  const arrows={ArrowUp:[0,22],ArrowDown:[0,-22],ArrowLeft:[22,0],ArrowRight:[-22,0]}
+  if(arrows[key])pan(...arrows[key])
+  else if(key==='+'||key==='=')change(1.65)
+  else if(key==='-')change(1/1.65)
+  else if(key==='Home')reset()
+  else return
+  e.preventDefault()
+ }
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(queue):null
+ observer?.observe(canvas)
  paint()
- return factor=>{
-  if(!factor){scale=1;dx=dy=0}
-  else{const s=Math.max(1,Math.min(64,scale*factor));dx*=s/scale;dy*=s/scale;scale=s}
-  paint()
- }
+ return {set,reset,center:()=>center.slice(),dispose(){disposed=true;observer?.disconnect();if(frame)cancelAnimationFrame(frame)}}
 }

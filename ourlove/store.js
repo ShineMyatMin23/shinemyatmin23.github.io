@@ -66,12 +66,12 @@ export async function api(op,p={}){
  }
  if(op==='list'){
   const {session}=check(await db.auth.getSession())
-  const columns='id,info,shared,updated,media_path'+(session?',love_places(coords)':'')
+  const columns='id,info,shared,updated,media_path'+(session?',love_places(coords),love_photo_details(album,place,favorite)':'')
   const rows=[]
   for(let offset=0;;offset+=250){
    const page=check(await db.from('love_entries').select(columns).order('id').range(offset,offset+249))
    rows.push(...page.map(r=>({...r.info,id:r.id,updated:r.updated,shared:r.shared,mediaPath:r.media_path,
-    hasMedia:!!r.media_path,gps:r.love_places?.coords||null})))
+    hasMedia:!!r.media_path,...(session?{gps:r.love_places?.coords||null,...r.love_photo_details}:{})})))
    if(page.length<250)return rows
   }
  }
@@ -81,7 +81,7 @@ export async function api(op,p={}){
   return dataURL(check(await files.download(p.path)))
  }
  if(op==='save'){
-  const {id,updated,shared,gps,...info}=p.item
+  const {id,updated,shared,gps,album,place,favorite,mediaPath,...info}=p.item
   let path=null
   if(p.media){
    const file=await (await fetch(p.media)).blob()
@@ -89,7 +89,10 @@ export async function api(op,p={}){
    check(await files.upload(path,file,{contentType:file.type,cacheControl:'0',upsert:false}))
   }
   try{
-   check(await db.rpc('love_save',{entry:id,details:info,visible:shared,coordinates:gps,new_file:path,stamp:updated||null}))
+   const args={entry:id,details:info,visible:shared,coordinates:gps??null,new_file:path,stamp:updated||null}
+   if(info.kind==='photo'){
+    check(await db.rpc('love_save_photo',{...args,album_name:album||'',place_name:place||'',is_favorite:!!favorite}))
+   }else check(await db.rpc('love_save',args))
   }catch(error){
    // A file already attached by the server is protected against deletion.
    if(path)await files.remove([path]).catch(()=>{})

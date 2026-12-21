@@ -1,9 +1,9 @@
 import {play,stopSound} from './art.js?v=9'
 import {openComputer} from './computer.js?v=9'
 import {apps,icon} from './icons.js?v=9'
-import {api,cloud} from './store.js?v=5'
-import {photo,dataURL,embed,musicLink} from './media.js'
-import {drawMap} from './world.js?v=2'
+import {api,cloud} from './store.js?v=6'
+import {dataURL,embed,musicLink} from './media.js'
+let book
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const win=$('#win'),pane=$('#pane'),toast=$('#toast')
 const demo=!!document.querySelector('meta[name=demo]')
@@ -19,6 +19,7 @@ const notify=error=>{
 const run=fn=>async e=>{try{await fn(e)}catch(err){notify(err)}}
 function on(s,fn){const el=$(s);if(el)el.onclick=run(fn)}
 function cleanup(){
+ book?.dispose();book=null;win.classList.remove('photo-book')
  clearInterval(gameTimer);screen++
  if(recorder){recorder.onstop=null;recorder.stream.getTracks().forEach(t=>t.stop());recorder=null}
  toast.textContent=''
@@ -197,54 +198,55 @@ on('.keepsake button',()=>{
   win.close()
  })
 })
-const empty={letter:'Write a letter for the next time you miss each other.',note:'Keep the little things you want to remember.',photo:'Choose a favorite moment from your camera roll.',voice:'Leave a message in your own voice.',plans:'Where should we go on our next date?',timeline:'Start with the day you met, then add your first date.',music:'Upload a song or save a link to your playlist.'}
-const names={letter:'letter',note:'note',photo:'photo',voice:'voice memo',plans:'date idea',timeline:'milestone',music:'song'}
+const empty={letter:'Write a letter for the next time you miss each other.',note:'Keep the little things you want to remember.',voice:'Leave a message in your own voice.',plans:'Where should we go on our next date?',timeline:'Start with the day you met, then add your first date.',music:'Upload a song or save a link to your playlist.'}
+const names={letter:'letter',note:'note',voice:'voice memo',plans:'date idea',timeline:'milestone',music:'song'}
 function media(row){return api('media',{id:row.id,path:row.mediaPath})}
+async function photos(kind,selected){
+ show(apps[kind],'<p>Opening…</p>')
+ const ticket=screen
+ const {openBook}=await import('./photo-book.js?v=1')
+ if(ticket!==screen||!win.open)return
+ book=openBook({pane,win,esc,today,date,notify,api,media,partner:!!user.slot,
+  timeline:run(()=>folder('timeline'))})
+ await book.start(kind,selected)
+}
 async function folder(kind){
  if(kind==='game')return game()
- if(kind==='map'&&!user.slot)return show(apps.map,'<div class="empty">'+icon(kind)+'Location pins are private to the two partners.</div>',true)
+ if(kind==='photo'||kind==='map')return photos(kind)
  show(apps[kind],'<p>Opening…</p>')
  const ticket=screen
  const rows=await api('list')
  if(ticket!==screen)return
- items=rows.filter(r=>r.kind===kind||(kind==='timeline'&&r.milestone)||(kind==='map'&&r.gps))
+ items=rows.filter(r=>r.kind===kind||(kind==='timeline'&&r.milestone))
  items.sort((a,b)=>(kind==='timeline'?1:-1)*a.date.localeCompare(b.date))
- const add=user.slot?'<button class="btn primary" id="add">+ Add '+(kind==='map'?'photo':names[kind])+'</button>':'<small>Guest · Read only</small>'
- const intro=kind==='map'?'<canvas id="world" aria-label="World map with private memory pins"></canvas><div class="row"><span><button class="btn" id="minus">−</button> <button class="btn" id="plus">+</button> <button class="link" id="reset">Reset</button></span><small>Drag to explore</small></div>':''
+ const add=user.slot?'<button class="btn primary" id="add">+ Add '+names[kind]+'</button>':'<small>Guest · Read only</small>'
  const music=kind==='music'?'<div class="row"><button id="melody" class="btn">♫ Play music box</button><button id="quiet" class="link">Stop music</button></div>':''
- const cards=items.map((r,i)=>'<button class="entry" data-i="'+i+'">'+(kind==='photo'||kind==='map'?'<img alt="" loading="lazy">':'')+'<small>'+date(r.date)+(user.slot?(r.shared?' · Shared':' · Private'):'')+'</small>'+esc(r.title)+'</button>').join('')
- const blank=kind==='map'?'Photos with saved coordinates will appear here.':user.slot?empty[kind]:'No memories have been shared here yet.'
- show(apps[kind],'<div class="row"><small>'+items.length+' '+(items.length===1?'item':'items')+'</small>'+add+'</div>'+music+intro+(cards?'<div class="'+(kind==='photo'?'gallery':kind==='timeline'?'road stack':'stack')+'">'+cards+'</div>':'<div class="empty">'+(kind==='map'?'':icon(kind))+blank+'</div>'))
+ const cards=items.map((r,i)=>'<button class="entry" data-i="'+i+'">'+'<small>'+date(r.date)+(user.slot?(r.shared?' · Shared':' · Private'):'')+'</small>'+esc(r.title)+'</button>').join('')
+ const blank=user.slot?empty[kind]:'No memories have been shared here yet.'
+ show(apps[kind],'<div class="row"><small>'+items.length+' '+(items.length===1?'item':'items')+'</small>'+add+'</div>' +music+(cards?'<div class="'+(kind==='timeline'?'road stack':'stack')+'">'+cards+'</div>':'<div class="empty">'+icon(kind)+blank+'</div>'))
  on('#melody',()=>play());on('#quiet',stopSound)
  const open=run(r=>detail(r,kind))
- if(kind==='map'){
-  const zoom=drawMap($('#world'),items,open)
-  on('#minus',()=>zoom(.5));on('#plus',()=>zoom(2));on('#reset',()=>zoom(0))
- }
- on('#add',()=>edit(kind==='map'?'photo':kind,null,kind))
- for(const el of all('[data-i]')){
-  const r=items[el.dataset.i];el.onclick=()=>open(r)
-  const image=el.querySelector('img')
-  if(image)media(r).then(src=>{if(el.isConnected)image.src=src}).catch(()=>image.alt='Photo unavailable')
- }
+ on('#add',()=>edit(kind,null,kind))
+ for(const el of all('[data-i]'))el.onclick=()=>open(items[el.dataset.i])
 }
 async function detail(r,from){
+ if(r.kind==='photo')return photos('photo',r)
  const i=items.indexOf(r),audio=['music','voice'].includes(r.kind)
  const nav='<div class="row"><button class="link" id="list">‹ '+apps[from]+'</button><span>'+date(r.date)+'</span></div>'
  const actions=user.slot?'<div class="row"><button class="btn" id="edit">Edit</button><button class="link" id="del">Delete</button></div>':''
  const gallery=items.length>1?'<div class="row"><button class="btn" id="prev">‹ Prev</button><small>'+(i+1)+' / '+items.length+'</small><button class="btn" id="next">Next ›</button></div>':''
  const link=musicLink(r.link),player=embed(r.link)
- show(r.title,nav+'<div class="stack">'+(r.kind==='photo'?'<img class="picture" alt="Loading photo…">':'')+
+ show(r.title,nav+'<div class="stack">'+
  (r.body?'<div class="paper">'+esc(r.body)+'</div>':'')+
  (audio&&r.hasMedia?'<audio controls preload="metadata"></audio>'+(r.kind==='music'?'<button class="btn" id="bgmusic">Play in background</button>':''):'')+
  (link?'<a href="'+esc(link.href)+'" target="_blank" rel="noopener noreferrer">Open song ↗</a>':'')+
  (player?'<button class="btn" id="embed">Load player</button>':'')+
- (r.gps&&user.slot?'<a target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?ll='+encodeURIComponent(r.gps.join(','))+'&q=Memory">See this place in Maps ↗</a>':'')+gallery+actions+'</div>')
+ gallery+actions+'</div>')
  on('#list',()=>folder(from));on('#prev',()=>detail(items[(i-1+items.length)%items.length],from));on('#next',()=>detail(items[(i+1)%items.length],from))
  on('#embed',()=>{$('#embed').outerHTML='<iframe title="Song player" height="240" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="'+esc(player)+'"></iframe>'})
  on('#edit',()=>edit(r.kind,r,from))
  on('#del',async()=>{if(confirm('Delete this memory for both of you?')){await api('delete',{id:r.id,updated:r.updated});if(r.id===firstDay)refreshKeepsake();await folder(from)}})
- const target=$('#pane audio')||$('.picture')
+ const target=$('#pane audio')
  if(target){
   const src=await media(r)
   if(!target.isConnected)return
@@ -254,15 +256,14 @@ async function detail(r,from){
 }
 
 function edit(kind,r,from){
- const picture=kind==='photo',audio=kind==='voice'||kind==='music',music=kind==='music'
- const upload=picture||audio?'<label>'+(r?'Replace file (optional)':picture?'Choose a photo':'Audio file · up to 16 MB')+'<input type="file" id="file" accept="'+(picture?'image/*,.heic,.heif':'audio/*,.m4a,.mp3')+'"></label><small id="fileinfo"></small>':''
+ const audio=kind==='voice'||kind==='music',music=kind==='music'
+ const upload=audio?'<label>'+(r?'Replace file (optional)':'Audio file · up to 16 MB')+'<input type="file" id="file" accept="'+('audio/*,.m4a,.mp3')+'"></label><small id="fileinfo"></small>':''
  const check=(name,label,v)=>'<label class="check"><input type="checkbox" name="'+name+'" '+(v?'checked':'')+'>'+label+'</label>'
- const location=picture?'<details '+(r?.gps?'open':'')+'><summary>Private map location</summary><small>Only you two can see the pin. Clear both fields to remove it.</small><div class="row"><label>Latitude<input type="number" step="any" min="-90" max="90" name="lat" value="'+esc(r?.gps?.[0])+'"></label><label>Longitude<input type="number" step="any" min="-180" max="180" name="lon" value="'+esc(r?.gps?.[1])+'"></label></div></details>':''
  const record=kind==='voice'?'<button type="button" class="btn" id="record">● Record a message</button><audio hidden controls></audio>':''
  show((r?'Edit ':'New ')+names[kind],'<form>'+upload+record+(music?'<label>Or paste an HTTPS song link<input type="url" name="link" placeholder="YouTube, Spotify or another link" value="'+esc(r?.link)+'"></label>':'')+
  '<label>Title<input required name="title" maxlength="120" value="'+esc(r?.title)+'" placeholder="'+(kind==='timeline'?'Our first date':'Give this memory a name')+'"></label>'+
  '<label>Date<input required type="date" name="date" '+(r?.id===firstDay?'max="'+today()+'" ':'')+'value="'+esc(r?.date||today())+'"></label>'+
- '<label>'+(picture?'Caption':'Message')+'<textarea name="body" maxlength="15000" '+(!audio&&!picture?'required':'')+'>'+esc(r?.body)+'</textarea></label>'+location+
+ '<label>Message<textarea name="body" maxlength="15000" '+(!audio?'required':'')+'>'+esc(r?.body)+'</textarea></label>' +
  (kind!=='timeline'?check('milestone','Show on our timeline',r?.milestone):'')+(r?.id===firstDay?'<small>This private date sets your desktop counter.</small>':check('shared','Share with all visitors',r?.shared))+
  '<small>Private by default. Sharing makes the text, date and attached file visible to anyone with the link.</small><div class="row"><button class="link" id="cancel" type="button">Cancel</button><button class="btn primary" type="submit">Save memory</button></div></form>')
  on('#cancel',()=>folder(from))
@@ -273,18 +274,8 @@ function edit(kind,r,from){
   if(!file)return
   save.disabled=true;info.textContent='Preparing file…'
   try{
-   if(picture){
-    const p=await photo(file)
-    if(!f.isConnected)return
-    content=p.media
-    if(p.date)f.elements.date.value=p.date
-    f.elements.lat.value=p.gps?.[0]??'';f.elements.lon.value=p.gps?.[1]??''
-    $('details').open=!!p.gps
-    info.textContent=p.gps?'Location found. Review your private pin below.':'No GPS found. Add coordinates below if you like.'
-   }else{
-    if(file.size>16000000||!file.type.startsWith('audio/'))throw Error('Choose an audio file up to 16 MB.')
-    content=await dataURL(file);info.textContent='Ready to save.'
-   }
+   if(file.size>16000000||!file.type.startsWith('audio/'))throw Error('Choose an audio file up to 16 MB.')
+   content=await dataURL(file);info.textContent='Ready to save.'
   }catch(e){input.value='';info.textContent=e.message;throw e}
   finally{save.disabled=false}
  })
@@ -315,10 +306,9 @@ function edit(kind,r,from){
  formSubmit(async fields=>{
   const link=fields.link?.trim()||''
   if(link&&!musicLink(link))throw Error('Use a secure https:// link.')
-  if((picture||audio)&&!content&&!r?.hasMedia&&!link)throw Error('Add a file'+(music?' or a link':'')+' first.')
-  if(picture&&!!fields.lat!==!!fields.lon)throw Error('Please enter both coordinates.')
+  if(audio&&!content&&!r?.hasMedia&&!link)throw Error('Add a file'+(music?' or a link':'')+' first.')
   const item={id:r?.id||crypto.randomUUID(),kind,title:fields.title.trim(),date:fields.date,body:fields.body.trim(),link,
-   shared:!!fields.shared,milestone:!!fields.milestone,gps:picture&&fields.lat?[Number(fields.lat),Number(fields.lon)]:null,
+   shared:!!fields.shared,milestone:!!fields.milestone,gps:null,
    updated:r?.updated,hasMedia:!!content||!!r?.hasMedia}
   if(!item.title)throw Error('Please enter a title.')
   await api('save',{item,media:content,oldPath:r?.mediaPath})
