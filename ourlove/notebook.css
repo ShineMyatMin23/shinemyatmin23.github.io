@@ -1,0 +1,134 @@
+/* The note board and date jar share the cream paper of the other folders. */
+dialog.notebook{width:min(865px,94vw)}
+dialog.notebook.single-sheet{width:min(625px,96vw)}
+.notebook #pane{padding:18px}
+.notebook button{touch-action:manipulation}
+.notebook :is(select,input[type=date]){font:16px system-ui,sans-serif;color:#354832;border:1px solid #beb696;border-radius:10px;background-color:#fffdf6;min-width:0;max-width:100%;min-height:44px}
+.notebook .book-nav select,.jar-buttons select{font-size:14px;font-weight:500;border-radius:24px;width:auto;min-height:42px;padding:7px 12px}
+.notebook .memo-intro,.jar-scene{
+ position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:clamp(16px,3vw,45px);
+ background:#ffefca url(paper.webp) center/100% 100%;border:1px solid #e1d4b2;border-radius:14px;
+ padding:26px clamp(20px,6vw,78px);overflow:hidden
+}
+.memo-intro:before,.jar-scene:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,#fff6e4ad,transparent 85%);z-index:-1}
+.notebook .memo-board .memo-intro:only-child{min-height:min(340px,48dvh)}
+.memo-welcome{max-width:365px;min-width:0}
+.notebook .memo-kicker,.memo-flag{display:flex;align-items:center;gap:4px;font:650 11px/1.5 system-ui,sans-serif;color:#80612e;text-transform:uppercase;letter-spacing:.14em}
+.notebook .memo-welcome h2{font:400 clamp(34px,4.2vw,48px)/1.12 Georgia,serif;letter-spacing:-.04em;margin-top:4px}
+.notebook #pane .memo-welcome p{max-width:320px;color:#615839;font-size:15px;margin:8px 0 17px;text-wrap:pretty}
+.memo-actions,.memo-footer,.jar-buttons,.memo-turn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.notebook #reloadPages{position:absolute;top:7px;right:7px;width:40px;background:#fff9edaa;border:1px solid #9984524f}
+.date-jar{width:clamp(153px,17vw,200px);height:auto;flex-shrink:0;filter:drop-shadow(1px 4px 4px #a3792229);transform:rotate(-6deg)}
+.memo-stack{width:clamp(126px,13vw,167px);aspect-ratio:1.06;position:relative;flex:none;margin:12px 20px 15px 0;transform:rotate(-9deg)}
+.memo-stack i,.memo-stack b{position:absolute;inset:0;border-radius:4px 2px 16px 2px;background:linear-gradient(145deg,#a7bfbc,#d2e3df);box-shadow:0 4px 8px #5e432138;border:1px solid #7453152b;transform:rotate(18deg) translate(7%,4%)}
+.memo-stack i+i{transform:rotate(8deg) translate(4%,1%);background:linear-gradient(150deg,#ecdcb7,#faf1da)}
+.memo-stack b{
+ display:grid;place-items:center;transform:none;color:#b15334;font:clamp(42px,5vw,62px)/1 Georgia,serif;
+ background:linear-gradient(to bottom,#ffdf87,#ffecb5 23%,transparent 24%),repeating-linear-gradient(#fff0b7 0 19px,#b7975538 19px 20px),#ffe6a0
+}
+.memo-stack b:before{content:'';position:absolute;top:-8%;width:17%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 30%,#f9e6b8,#af6234 35%,#923b20 65%,#e5996b 75%,#92422a);box-shadow:1px 6px 1px -2px #874327,2px 9px 4px #57351547}
+.memo-stack:after{content:'';position:absolute;inset:56% -24% -15% 55%;background:url(posy.webp) center/contain no-repeat;filter:drop-shadow(1px 4px 2px #62371733);transform:rotate(30deg)}
+.notebook .shelf{border-top:0;padding:14px 0 10px}
+.memo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(226px,100%),1fr));gap:20px 14px;padding:2px 3px 7px}
+.memo-list .no-match{grid-column:1/-1}
+.notebook [data-tint=butter]{--tint:#ffecb4;--tape:#dbc586cc}
+.notebook [data-tint=sage]{--tint:#dce8c3;--tape:#a6b883bd}
+.notebook [data-tint=sky]{--tint:#dcebf1;--tape:#94b6c8ab}
+.notebook [data-tint=peach]{--tint:#ffe0c9;--tape:#dca782ae}
+.notebook .memo-card,.memo-page{
+ display:flex;position:relative;flex-direction:column;text-align:left;min-width:0;align-items:flex-start;gap:9px;
+ border:1px solid #8b76352e;border-radius:5px 5px 18px 4px;box-shadow:0 3px 7px #75491f1f;
+ padding:21px 18px 15px;color:#393f2d;background:linear-gradient(130deg,#fff7,transparent 70%),var(--tint);
+ min-height:182px;overflow-wrap:anywhere
+}
+.notebook .memo-card:hover{filter:none;box-shadow:0 4px 13px #75491f35;transform:translateY(-2px)}
+.memo-note:before,.memo-page:before,.date-slip:before{
+ content:'';position:absolute;top:-9px;left:calc(50% - 35px);width:70px;height:19px;transform:rotate(-4deg);background:var(--tape,#e2ca8da8);
+ clip-path:polygon(0 0,100% 0,96% 28%,100% 54%,96% 75%,100% 100%,0 100%,4% 68%,0 34%,4% 25%)
+}
+.memo-card strong,.memo-snippet{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;white-space:pre-wrap}
+.memo-card strong{font:400 23px/1.17 Georgia,serif;letter-spacing:-.02em;-webkit-line-clamp:2}
+.memo-snippet{font:400 14px/1.5 system-ui;color:#554e38;-webkit-line-clamp:3}
+.memo-flag{font-size:10px;letter-spacing:.095em;color:#60562c}
+.memo-flag svg{width:15px;height:15px}
+.memo-card small{margin-top:auto;padding-top:5px;font-size:12px;color:#605b43}
+.memo-page{padding:clamp(20px,4vw,40px);min-height:232px}
+.memo-page h2{max-width:100%;margin:5px 0}
+.notebook #pane .memo-page p{font:18px/1.7 Georgia,serif;white-space:pre-wrap;max-width:100%;color:#49432f}
+.memo-footer{justify-content:space-between;border-top:1px solid #cdc3a477;margin-top:16px;padding-top:12px}
+.memo-footer #del{color:#854727}
+.memo-turn{margin-top:12px}
+.notebook .memo-editor{gap:13px}
+.notebook .memo-editor .book-check{font-weight:500;min-height:30px}
+.memo-editor .book-check input{flex:none}
+.memo-editor .plan-fields,.paper-choice{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.memo-editor label{min-width:0}
+.memo-editor input[type=date]{width:100%;appearance:none}
+.memo-editor input[type=date]::-webkit-date-and-time-value{min-height:1.25em;text-align:left}
+.notebook .memo-editor textarea{min-height:144px;font:16px/1.5 system-ui;background:linear-gradient(#fff8,#fff8),var(--tint);color:#354832}
+.paper-choice{padding:0;border:0;margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.paper-choice legend{font-weight:700;font-size:14px;padding:0 0 7px}
+.paper-choice button{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:9px;background:var(--tint);border:1px solid #80663344;min-height:44px}
+.paper-choice button[aria-pressed=true]{outline:2px solid #516942;outline-offset:1px}
+.paper-choice button[aria-pressed=false] svg{display:none}
+.notebook .jar-scene{padding:35px 25px 32px 18px;gap:12px}
+.jar-scene .date-jar{width:32%;max-width:170px}
+.date-slip{display:grid;gap:12px;min-width:0;position:relative;flex:1;padding:26px 23px;background:#fffdf2;border:1px solid #e1ce9d;box-shadow:0 6px 18px #63411e24;transform:rotate(1.4deg)}
+.notebook .date-slip h2{font-size:29px;letter-spacing:-.025em}
+.notebook #pane .date-slip p{white-space:pre-wrap;margin:0;color:#514a34;font-size:15px;line-height:1.55}
+.jar-buttons{margin-top:16px;justify-content:center}
+@media(prefers-reduced-motion:no-preference){
+ .jar-scene .date-jar{transform-origin:50% 85%;animation:jarRock .55s ease-out both}
+ .date-slip{animation:jarPick .43s .13s ease-out both}
+}
+@keyframes jarRock{0%,100%{transform:rotate(-6deg)}25%{transform:rotate(-16deg)}60%{transform:rotate(7deg)}}
+@keyframes jarPick{from{opacity:0;transform:translate(-9%,5%) rotate(-4deg)}}
+@media(max-width:700px){
+ .notebook #pane{padding:13px}
+ .notebook .memo-intro{gap:16px;padding:22px 18px}
+ .memo-stack{width:116px}
+ .memo-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .notebook .shelf{margin-bottom:18px}
+ .notebook .book-filters{gap:2px}
+ .memo-intro .memo-welcome{max-width:300px}
+ .notebook .memo-actions .leaf{padding-inline:12px}
+ .jar-scene .date-jar{width:28%}
+ .memo-editor .paper-choice button{font-size:13px}
+}
+@media(max-width:540px){
+ .notebook #pane{padding:11px}
+ .notebook .memo-intro,.notebook .jar-scene{flex-direction:column;gap:8px;text-align:center;padding:14px 10px 21px;background-size:cover}
+ .memo-intro .date-jar,.jar-scene .date-jar{width:clamp(102px,17dvh,143px);margin-top:-3px}
+ .jar-scene .date-jar{margin-bottom:9px}
+ .memo-intro .memo-stack{width:92px;margin:15px 10px 14px 0}
+ .memo-intro:not(:only-child){padding-block:12px 14px}
+ .memo-intro:not(:only-child) .memo-stack{width:66px}
+ .memo-intro:not(:only-child) .date-jar{width:80px}
+ .memo-intro:not(:only-child) .memo-welcome p,.memo-intro:not(:only-child) .memo-kicker{display:none}
+ .memo-intro:not(:only-child) .memo-welcome h2{font-size:28px;margin:0 0 10px}
+ .memo-actions,.memo-welcome .memo-kicker{justify-content:center}
+ .notebook #pane .memo-welcome p{font-size:14px}
+ .memo-list{grid-template-columns:1fr}
+ .notebook .memo-card{min-height:146px;padding:18px 15px 12px}
+ .memo-page{min-height:180px}
+ .memo-editor .paper-choice button{font-size:12px;gap:2px}
+ .paper-choice{gap:6px}
+ .paper-choice button svg{width:13px}
+ .notebook .memo-editor{gap:12px}
+ .notebook .book-nav select{max-width:52%;font-size:13px}
+ .date-slip{width:94%;padding:21px 16px;gap:7px;transform:rotate(.7deg)}
+ .date-slip .memo-kicker{justify-content:center;font-size:10px}
+ .notebook .date-slip h2{font-size:25px}
+ .notebook #pane .date-slip p{font-size:14px}
+ .jar-buttons{gap:7px;margin-top:11px}
+ .jar-buttons select,.jar-buttons .leaf{max-width:100%;flex:1;font-size:13px;padding-inline:8px;white-space:nowrap}
+ .jar-buttons select{flex:1.15}
+ .jar-buttons #plan{flex-basis:100%}
+}
+@media(max-width:375px){
+ .notebook .memo-actions .leaf{font-size:12px;padding-inline:8px}
+ .memo-actions .leaf svg,.paper-choice button svg{display:none}
+ .memo-editor .plan-fields{grid-template-columns:1fr}
+ .notebook .book-filters button{font-size:12px;padding-inline:7px}
+ .notebook .memo-editor .book-check{font-size:13px}
+}

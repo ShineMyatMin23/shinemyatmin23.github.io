@@ -1,11 +1,11 @@
-import {apps,icon} from './icons.js?v=9'
+import {apps} from './icons.js?v=9'
 
 // One controller per tab. Async loads, game timers and editor callbacks belong
 // to this particular window even while a different folder is in front.
 export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,player,dock,firstDay,syncDate,request,alertUser}){
  const pane=win.querySelector('#pane')
  const $=s=>win.querySelector(s),all=s=>[...win.querySelectorAll(s)]
- let alive=true,screen=0,items=[],gameTimer,book,storyPosition
+ let alive=true,screen=0,gameTimer,book,storyPosition
  const notify=msg=>{if(alive&&win.isConnected)alertUser(msg)}
  const run=fn=>async e=>{try{if(alive)return await fn(e)}catch(err){notify(err)}}
  function on(s,fn){const el=$(s);if(el)el.onclick=run(fn)}
@@ -25,18 +25,6 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   pane.innerHTML=html;win.classList.toggle('small',small)
   win.scrollTop=0
  }
- function formSubmit(fn){
-  const form=$('form')
-  form.onsubmit=run(async e=>{
-   e.preventDefault()
-   const button=form.querySelector('[type=submit]')
-   if(button.disabled)return
-   button.disabled=true
-   try{await fn(Object.fromEntries(new FormData(form)))}finally{button.disabled=false}
-  })
- }
- const empty={note:'Keep the little things you want to remember.',plans:'Where should we go on our next date?'}
- const names={note:'note',plans:'date idea'}
  function media(row){return api('media',{id:row.id,path:row.mediaPath})}
  async function timeline(position={}){
   show(apps.timeline,'<p>Opening…</p>')
@@ -47,7 +35,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   book=openStory({pane,win,esc,date,today,notify,api,media,partner:!!user.slot,firstDay,position,
    syncDate:row=>{if(ticket===screen)syncDate(row)},
    openPhotos:()=>open('photo'),
-   openMemory:r=>{items=[r];return detail(r,'timeline')}
+   openMemory:r=>detail(r)
   })
   await book.start()
  }
@@ -85,70 +73,22 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   if(kind==='game')return game()
   if(kind==='timeline')return timeline(options)
   if(kind==='photo'||kind==='map')return photos(kind,null,options)
+  return notebook(kind)
+ }
+ async function notebook(kind,selected){
   show(apps[kind],'<p>Opening…</p>')
   const ticket=screen
-  const rows=await api('list')
-  if(ticket!==screen)return
-  items=rows.filter(r=>r.kind===kind)
-  items.sort((a,b)=>b.date.localeCompare(a.date))
-  const add=user.slot?'<button class="btn primary" id="add">+ Add '+names[kind]+'</button>':'<small>Guest · Read only</small>'
-  const cards=items.map((r,i)=>'<button class="entry" data-i="'+i+'">'+'<small>'+date(r.date)+(user.slot?(r.shared?' · Shared':' · Private'):'')+'</small>'+esc(r.title)+'</button>').join('')
-  const blank=user.slot?empty[kind]:'No memories have been shared here yet.'
-  show(apps[kind],'<div class="row"><small>'+items.length+' '+(items.length===1?'item':'items')+'</small>'+add+'</div>' +(cards?'<div class="stack">'+cards+'</div>':'<div class="empty">'+icon(kind)+blank+'</div>'))
-  const read=run(r=>detail(r,kind))
-  on('#add',()=>edit(kind,null,kind))
-  for(const el of all('[data-i]'))el.onclick=()=>read(items[el.dataset.i])
+  const {openNotebook}=await import('./notebook.js?v=1')
+  if(ticket!==screen||!win.open)return
+  book=openNotebook({kind,pane,win,esc,date,today,api,notify,partner:!!user.slot,open,
+   backToStory:selected?()=>backTo('timeline'):null})
+  await book.start(selected)
  }
- async function detail(r,from){
+ function detail(r){
   if(r.kind==='photo')return photos('photo',r)
   if(r.kind==='letter'||r.kind==='voice')return mailbox(r.kind,r)
   if(r.kind==='music')return songs(r)
-  const i=items.indexOf(r)
-  const nav='<div class="row"><button class="link" id="list">‹ '+apps[from]+'</button><span>'+date(r.date)+'</span></div>'
-  const actions=user.slot?'<div class="row"><button class="btn" id="edit">Edit</button><button class="link" id="del">Delete</button></div>':''
-  const gallery=items.length>1?'<div class="row"><button class="btn" id="prev">‹ Prev</button><small>'+(i+1)+' / '+items.length+'</small><button class="btn" id="next">Next ›</button></div>':''
-  show(r.title,nav+'<div class="stack">'+
-  (r.body?'<div class="paper">'+esc(r.body)+'</div>':'')+
-  gallery+actions+'</div>')
-  if(from==='timeline'){
-   win.classList.add('photo-book','story-detail')
-   if(user.slot)$('#del').textContent='Remove from timeline'
-  }
-  on('#list',()=>backTo(from));on('#prev',()=>detail(items[(i-1+items.length)%items.length],from));on('#next',()=>detail(items[(i+1)%items.length],from))
-  on('#edit',()=>edit(r.kind,r,from))
-  on('#del',async()=>{
-   const ticket=screen
-   if(from==='timeline'){
-    if(!confirm('Remove this from the timeline? The original stays in '+apps[r.kind]+'.'))return
-    await api('save',{item:{...r,milestone:false}})
-   }else{
-    if(!confirm('Delete this memory for both of you?'))return
-    await api('delete',{id:r.id,updated:r.updated})
-   }
-   if(ticket===screen&&win.open)await backTo(from)
-  })
- }
-
- function edit(kind,r,from){
-  const check=(name,label,v)=>'<label class="check"><input type="checkbox" name="'+name+'" '+(v?'checked':'')+'>'+label+'</label>'
-  show((r?'Edit ':'New ')+names[kind],'<form>'+
-  '<label>Title<input required name="title" maxlength="120" value="'+esc(r?.title)+'" placeholder="Give this memory a name"></label>'+
-  '<label>Date<input required type="date" name="date" value="'+esc(r?.date||today())+'"></label>'+
-  '<label>Message<textarea name="body" maxlength="15000" required>'+esc(r?.body)+'</textarea></label>' +
-  check('milestone','Show on our timeline',r?.milestone)+check('shared','Share with all visitors',r?.shared)+
-  '<small>Private by default. Sharing makes the text, date and attached file visible to anyone with the link.</small><div class="row"><button class="link" id="cancel" type="button">Cancel</button><button class="btn primary" type="submit">Save memory</button></div></form>')
-  if(from==='timeline')win.classList.add('photo-book','story-detail')
-  on('#cancel',()=>backTo(from))
-  const f=$('form')
-  formSubmit(async fields=>{
-   const item={id:r?.id||crypto.randomUUID(),kind,title:fields.title.trim(),date:fields.date,body:fields.body.trim(),link:'',
-    shared:!!fields.shared,milestone:!!fields.milestone,gps:null,
-    updated:r?.updated,hasMedia:false}
-   if(!item.title)throw Error('Please enter a title.')
-   await api('save',{item})
-   if(!alive||!pane.contains(f))return
-   await backTo(from);notify('Memory saved ♥')
-  })
+  return notebook(r.kind,r)
  }
  function game(){
   const marks=['','♥','★']
@@ -182,6 +122,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  async function resume(options,stale){
   if($('form'))return
   if((key==='photo'||key==='map')&&(options.focus||options.album))return folder(key,options)
+  if(key==='note'||key==='plans')return book?.resume?.(stale)
   if(!stale)return
   // Requery list screens affected by edits in a different tab. Never replace
   // an open editor, a game in progress, or a detail being read.

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 222" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="glass"><stop stop-color="#729f98" stop-opacity=".55"/><stop offset=".12" stop-color="#fff" stop-opacity=".76"/><stop offset=".32" stop-color="#bfdbd1" stop-opacity=".19"/><stop offset=".8" stop-color="#8daba0" stop-opacity=".28"/><stop offset=".94" stop-color="white" stop-opacity=".75"/><stop offset="1" stop-color="#7faba3" stop-opacity=".57"/></linearGradient>
+  <linearGradient id="lid" x2="0" y2="1"><stop stop-color="#edcf8c"/><stop offset="1" stop-color="#b1743d"/></linearGradient>
+  <linearGradient id="lace" x2=".2" y2="1"><stop stop-color="#c7cb91"/><stop offset=".4" stop-color="#849155"/><stop offset=".66" stop-color="#647047"/><stop offset="1" stop-color="#acb681"/></linearGradient>
+  <radialGradient id="shade"><stop stop-color="#70542f" stop-opacity=".3"/><stop offset="1" stop-color="#70542f" stop-opacity="0"/></radialGradient>
+  <path id="glassJar" d="M64 50v12c0 10-23 11-23 34v84q0 20 18 21c28 2 79 2 110-1 13-1 17-9 17-21V97c0-21-22-23-22-35V50Z"/>
+  <g id="slip" stroke="#956f46" stroke-width="1.1">
+   <rect width="43" height="21" rx="2"/><path d="m1 3 21 12L42 3" fill="none" opacity=".7"/>
+   <path d="M2 2h39M2 3v15" stroke="#fff6da" opacity=".8"/>
+  </g>
+  <path id="spark" fill="#f8cd67" stroke="#d69f39" stroke-width=".75" d="M0-11Q1-1 8 0 1 1 0 11-1 1-8 0-1-1 0-11"/>
+  <g id="daisy" fill="#ffffef" stroke="#b39864" stroke-width=".6"><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(0)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(36)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(72)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(108)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(144)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(180)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(216)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(252)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(288)"/><ellipse cy="-8" rx="3.4" ry="6" transform="rotate(324)"/><circle r="4.2" fill="#ffcb53"/></g>
+ </defs>
+ <ellipse cx="115" cy="201" rx="101" ry="15" fill="url(#shade)"/>
+ <use href="#spark" x="33" y="48"/><use href="#spark" x="199" y="76"/><use href="#spark" transform="translate(183 22) scale(.66)"/><use href="#spark" transform="translate(23 106) scale(.7)"/>
+ <use href="#glassJar" fill="#e0e7db" fill-opacity=".56" stroke="#7f9176" stroke-width="2"/>
+ <path d="M51 97q0-10 15-19m-16 29v60m127-60v60" fill="none" stroke="#fff" stroke-width="4"/>
+ <g>
+   <use href="#slip" fill="#efd38a" transform="translate(62 124) rotate(-24)"/>
+   <use href="#slip" fill="#d9e0b7" transform="translate(99 115) rotate(13)"/>
+   <use href="#slip" fill="#f6c999" transform="translate(125 122) rotate(-16)"/>
+   <use href="#slip" fill="#accfda" transform="translate(47 144) rotate(21)"/>
+   <use href="#slip" fill="#fff4cb" transform="translate(85 148) rotate(-12)"/>
+   <use href="#slip" fill="#f4d37d" transform="translate(120 155) rotate(21)"/>
+   <use href="#slip" fill="#f3c593" transform="translate(55 173) rotate(-11)"/>
+   <use href="#slip" fill="#b3d8dc" transform="translate(95 172) rotate(8)"/>
+   <use href="#slip" fill="#d8e1b7" transform="translate(129 168) rotate(-17)"/>
+   <use href="#slip" fill="#dabb88" transform="translate(80 134) rotate(18)"/>
+   <use href="#slip" fill="#c3ce9a" transform="translate(119 137) rotate(-22)"/>
+   <use href="#slip" fill="#e8dbb4" transform="translate(60 154) rotate(-8)"/>
+ </g>
+ <use href="#glassJar" fill="url(#glass)"/>
+ <path d="M56 104v58m114-12v24q0 13-12 13M70 196h75" stroke="#fffffa" stroke-width="4" opacity=".7" fill="none"/>
+ <path d="M59 30h110l-6 20H65Z" fill="url(#lid)" stroke="#936338" stroke-width="1.5"/>
+ <ellipse cx="114" cy="30" rx="55" ry="8" fill="#efd49c" stroke="#926035" stroke-width="1.5"/>
+ <ellipse cx="114" cy="30" rx="46" ry="5.2" fill="none" stroke="#ce9853"/>
+ <path d="M71 39v4m6-3v3m15-2v4m8-4v2m27-2v3m19-4v3m6-3v3m8-5v3" stroke="#865838" stroke-width="1.5"/>
+ <rect x="56" y="46" width="116" height="12" rx="5" fill="#f4f6e9" stroke="#7f9176" stroke-width="1.5"/>
+ <rect x="56" y="46" width="116" height="12" rx="5" fill="url(#glass)"/>
+ <g fill="url(#lace)" stroke="#536640" stroke-width="1">
+  <path d="M63 58q56 10 102-1l2 9q-53 10-106 0Z"/>
+  <path d="M109 68Q90 83 88 98t-17 21l15-1 8 7q3-34 21-56Zm10 0q9 20 27 28t18 17l-13-5-4 10q-2-10-15-19t-20-30Z"/>
+  <path d="M114 66Q63 19 77 72q6 24 37-6ZM115 66q53-46 39 6-7 24-39-6Z"/>
+  <path d="M110 68Q70 49 82 75q6 10 28-7Zm9 0q38-19 30 6-6 11-30-6Z" fill="#52643c"/>
+  <rect x="106" y="58" width="16" height="18" rx="5"/>
+ </g>
+ <path d="M109 69q-8 15-3 31" stroke="#865633" fill="none"/>
+ <g transform="rotate(-10 108 125)">
+  <rect x="87" y="95" width="43" height="46" rx="7" fill="#fff8d9" stroke="#a38156" stroke-width="1.4"/>
+  <circle cx="109" cy="101" r="2.4" fill="#9a7644"/>
+  <path d="M109 132c-28-17-6-29 0-18 7-11 27 1 0 18" fill="#bd6442" stroke="#97472d"/>
+ </g>
+ <path d="M171 201q35-26 33-59m-28 55q0-27 13-43m-23 50q31-2 46-21" stroke="#788646" stroke-width="2" fill="none"/>
+ <path d="M192 180q-3-19 3-23 5 10-3 23m-8 16q7-16 21-15-3 9-21 15m-8 1q-19-5-18-15 14 1 18 15m16-16q17-18 24-16-3 12-24 16" fill="#81905b"/>
+ <use href="#daisy" x="184" y="153"/><use href="#daisy" transform="translate(205 141) scale(.72)"/><use href="#daisy" transform="translate(161 196) scale(.76)"/>
+</svg>

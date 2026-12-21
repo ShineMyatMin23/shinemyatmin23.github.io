@@ -107,7 +107,7 @@ export function createTabs({spawn,notify,changed}){
   win.oninput=e=>{if(e.target.form)tab.dirty=e.target.form}
   win.onchange=win.oninput
   win.addEventListener('click',e=>{
-   const button=e.target.closest('[data-prompt],[data-idea],#record,#usePin,#clearPin')
+   const button=e.target.closest('[data-prompt],[data-idea],[data-paper],#record,#usePin,#clearPin')
    if(button?.form)tab.dirty=button.form
   })
   win.open=true
