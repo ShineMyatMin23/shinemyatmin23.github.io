@@ -8,8 +8,10 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Our Love • A little world for two</title>
 <link rel="icon" href="heart.svg?v=2">
-<link rel="stylesheet" href="style.css?v=4">
-<link rel="preload" href="florets.webp" as="image" media="(prefers-reduced-motion: no-preference)">
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="modulepreload" href="garden.js?v=5">
+<link rel="modulepreload" href="botany.js?v=5">
+<link rel="modulepreload" href="petals.js?v=5">
 <link rel="preload" href="posy.webp" as="image">
 </head>
 <body data-scene="home">
@@ -20,13 +22,15 @@
  <button id="full" class="glass" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20"><path d="M2 8V2H8 M12 2H18V8 M2 12V18H8 M12 18H18V12"/></svg></button>
  </div>
 </header>
-<main id="home" class="opening">
+<main id="home" class="opening growing">
  <div class="heading">
   <p>A little world for two</p>
   <h1>Our <em>Love</em></h1>
  </div>
  <div class="garden">
   <img id="bouquet" alt="Ivory lilies, golden roses and forget-me-nots tied with a sage ribbon" src="posy.webp" fetchpriority="high" draggable="false">
+  <canvas id="flowers" aria-hidden="true"></canvas>
+  <span class="turn-hint" hidden aria-hidden="true"><svg viewBox="0 0 28 18"><path d="M9 3C4 4 1 6 1 9c0 3 5 6 13 6s13-3 13-6c0-3-3-5-9-6M7 1l3 2-2 3M20 12l-3 3 3 2"/></svg>Drag to turn</span>
   <div class="butterfly" aria-hidden="true">
    <svg viewBox="-43 -40 86 80">
     <defs>
@@ -47,8 +51,11 @@
   <button class="choice" id="signin"><svg viewBox="0 0 24 24"><path d="M12 21C9 18 2 14 2 8a5.3 5.3 0 0 1 10-2 5.3 5.3 0 0 1 10 2c0 6-7 10-10 13Z"/></svg>Partner sign in</button>
   <button class="choice" id="visit"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>Visit as guest</button>
  </div>
- <button id="replay" class="textbtn"><svg viewBox="0 0 20 20"><path d="M4 9a7 7 0 1 1 1 6M4 3v6h6"/></svg>Replay intro</button>
- <section id="intro" aria-label="Opening a letter">
+ <div class="replays">
+  <button id="replay" class="textbtn"><svg viewBox="0 0 20 20"><path d="M4 9a7 7 0 1 1 1 6M4 3v6h6"/></svg>Replay bloom</button>
+  <button id="letter" class="textbtn"><svg viewBox="0 0 22 20"><rect x="1" y="3" width="20" height="14" rx="2"/><path d="m2 5 9 7 9-7"/></svg>Letter intro</button>
+ </div>
+ <section id="intro" aria-label="Flowers in bloom">
   <div class="envelope" aria-hidden="true">
    <div class="flap"></div>
    <div class="card">For us<svg viewBox="0 0 82 30"><path d="M41 28Q36 10 16 7M41 28Q45 15 61 14M41 28Q44 13 38 3"/><path fill="currentColor" d="M29 12q-10 -13 -19 -6Q17 12 29 12M36 18Q24 10 19 16Q23 20 36 18M47 19Q53 8 67 13Q57 19 47 19M41 13Q34 10 37 0Q44 6 41 13"/></svg></div>
@@ -76,5 +83,5 @@
 <dialog id="win"><div class="bar"><strong></strong><button id="close" aria-label="Close">×</button></div><div id="pane"></div></dialog>
 <div id="toast" role="status"></div>
 <audio id="track" loop></audio>
-<script type="module" src="main.js?v=4"></script>
+<script type="module" src="main.js?v=5"></script>
 </body></html>

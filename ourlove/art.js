@@ -1,8 +1,15 @@
+import {makeGarden,duration} from './garden.js?v=5'
 const $=s=>document.querySelector(s)
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
 const intro=$('#intro'), home=$('#home'), cv=$('#bloom')
 const sheet=document.createElement('img')
-let frame,sequence=0
+let frame,sequence=0,garden
+try{garden=makeGarden(home,reduce)}
+catch{
+ $('#letter').hidden=true
+ $('#replay').lastChild.textContent='Replay intro'
+ $('#flowers').hidden=true
+}
 const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=x=>x*x*(3-2*x)
 const rand=Math.random
@@ -31,20 +38,47 @@ function finish(){
  if(frame)cancelAnimationFrame(frame)
  const focused=intro.contains(document.activeElement)
  intro.hidden=true
- home.classList.remove('opening','unfold','uncover')
+ home.classList.remove('opening','unfold','uncover','growing')
+ garden?.settle()
+ $('.garden').inert=false
+ $('#letter').disabled=false
  $('.actions').inert=false
  $('#replay').disabled=false
  cv.width=cv.height=1
  if(focused)$('#signin').focus({preventScroll:true})
 }
+function startIntro(growing){
+ if(frame)cancelAnimationFrame(frame)
+ garden?.stop()
+ home.classList.remove('uncover','unfold')
+ home.classList.toggle('growing',growing)
+ home.classList.add('opening')
+ intro.setAttribute('aria-label',growing?'Flowers in bloom':'Opening a letter')
+ intro.hidden=false
+ $('.actions').inert=$('.garden').inert=true
+ $('#replay').disabled=$('#letter').disabled=true
+ return ++sequence
+}
+function gather(){
+ if(reduce.matches){finish();return}
+ if(!garden)return bloom()
+ const seq=startIntro(true)
+ let start
+ function tick(now){
+  if(seq!==sequence)return
+  start??=now
+  const time=(now-start)/1000
+  if(time>=duration||reduce.matches||home.hidden){finish();return}
+  garden.draw(time)
+  if(time>=4.57)home.classList.add('uncover')
+  frame=requestAnimationFrame(tick)
+ }
+ frame=requestAnimationFrame(tick)
+}
 export async function bloom(){
  if(reduce.matches){finish();return}
- const seq=++sequence
- if(frame)cancelAnimationFrame(frame)
- home.classList.add('opening')
- intro.hidden=false
- $('.actions').inert=true
- $('#replay').disabled=true
+ const seq=startIntro(false)
+ garden?.settle()
  if(!sheet.src)sheet.src='florets.webp'
  const start=performance.now()
  // Unseal the letter as soon as the page appears, even on a slow connection.
@@ -95,10 +129,11 @@ export async function bloom(){
  frame=requestAnimationFrame(tick)
 }
 $('#skip').onclick=finish
-$('#replay').onclick=bloom
-intro.onclick=e=>{if(e.target===cv)finish()}
+$('#replay').onclick=gather
+$('#letter').onclick=bloom
+intro.onclick=e=>{if(e.target===cv||e.target===intro)finish()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!intro.hidden)finish()})
-bloom()
+gather()
 
 $('#full').onclick=async()=>{
  try{
