@@ -107,45 +107,12 @@ $('#full').onclick=async()=>{
  else await document.documentElement.requestFullscreen()
  }catch{alert('For full screen on iPhone, use Safari’s Share menu and choose Add to Home Screen.')}
 }
-const audio=$('#track'),sound=$('#sound')
-let ac,interval,active=false
-export function stopSound(){
- clearInterval(interval);audio.pause()
- if(ac){ac.close();ac=null}
- active=false;display()
-}
-function display(){
- sound.setAttribute('aria-pressed',active)
- sound.innerHTML='<svg viewBox="0 0 20 20"><path d="M2 7h3l5-4v14l-5-4H2Z '+(active?'M13 6q4 4 0 8M16 3q6 7 0 14':'M14 8l4 4m-4 0 4-4')+'"/></svg>Sound '+(active?'on':'off')
-}
-export async function play(src){
- stopSound()
- if(src){
-  audio.src=src
-  try{await audio.play()}catch{throw Error('This audio could not play. Try an MP3 or M4A file.')}
- }else{
-  ac=new AudioContext();await ac.resume()
-  const melody=[72,76,79,83,81,79,76,0,69,72,76,79,77,76,72,0,65,69,72,76,74,72,69,0,67,71,74,79,76,74,71,0]
-  let i=0
-  function note(){
-   const key=melody[i++%melody.length];if(!key)return
-   const o=ac.createOscillator(),g=ac.createGain(),now=ac.currentTime
-   o.frequency.value=440*2**((key-69)/12)
-   g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.06,now+.04);g.gain.exponentialRampToValueAtTime(.0001,now+2)
-   o.connect(g);g.connect(ac.destination);o.start();o.stop(now+2)
-  }
-  note();interval=setInterval(note,490)
- }
- active=true;display()
-}
-display();sound.onclick=()=>active?stopSound():play()
-
 // Two short, damped taps as the metal plug seats and the latch catches.
 export function usbClick(){
- if(!active||!window.AudioContext)return
+ if($('#sound').getAttribute('aria-pressed')!=='true'||!window.AudioContext)return
  try{
-  const context=ac||new AudioContext()
-  if(!ac)ac=context
+  const context=new AudioContext()
+  setTimeout(()=>context.close().catch(()=>{}),500)
   if(context.state==='suspended')context.resume().catch(()=>{})
   for(const [delay,hz,level] of [[0,440,.062],[.036,820,.046],[.036,1920,.019]]){
    const tone=context.createOscillator(),volume=context.createGain()

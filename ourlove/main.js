@@ -1,8 +1,7 @@
-import {play,stopSound} from './art.js?v=9'
-import {openComputer} from './computer.js?v=9'
+import {createPlayer} from './player.js?v=1'
+import {openComputer} from './computer.js?v=10'
 import {apps,icon} from './icons.js?v=9'
-import {api,cloud} from './store.js?v=7'
-import {dataURL,embed,musicLink} from './media.js'
+import {api,cloud} from './store.js?v=8'
 let book,storyPosition
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const win=$('#win'),pane=$('#pane'),toast=$('#toast')
@@ -18,6 +17,9 @@ const notify=error=>{
 }
 const run=fn=>async e=>{try{await fn(e)}catch(err){notify(err)}}
 function on(s,fn){const el=$(s);if(el)el.onclick=run(fn)}
+const player=createPlayer({audio:$('#track'),sound:$('#sound'),badge:$('#nowPlaying'),notify,
+ load:r=>api('audio',{id:r.id,path:r.mediaPath})})
+on('#nowPlaying',()=>folder('music'))
 function cleanup(){
  book?.dispose();book=null;win.classList.remove('photo-book','story-book','story-detail','postbox','post-page')
  clearInterval(gameTimer);screen++
@@ -110,7 +112,7 @@ on('#visit',async()=>{
 function home(){
  storyPosition=null
  note.hidden=true;firstMemory=null;note.querySelector('button').textContent='';note.querySelector('button').removeAttribute('title')
- user={slot:0};items=[];stopSound();$('#track').removeAttribute('src');$('#track').load();stage('home')
+ user={slot:0};items=[];player.reset();stage('home')
 }
 async function leave(){
  await api('logout');home()
@@ -191,8 +193,8 @@ on('.keepsake button',()=>{
  if(!user.slot)return
  return timeline({setup:!firstMemory})
 })
-const empty={note:'Keep the little things you want to remember.',plans:'Where should we go on our next date?',music:'Upload a song or save a link to your playlist.'}
-const names={note:'note',plans:'date idea',music:'song'}
+const empty={note:'Keep the little things you want to remember.',plans:'Where should we go on our next date?'}
+const names={note:'note',plans:'date idea'}
 function media(row){return api('media',{id:row.id,path:row.mediaPath})}
 async function timeline(position={}){
  show(apps.timeline,'<p>Opening…</p>')
@@ -227,11 +229,21 @@ async function mailbox(kind,selected){
  const ticket=screen
  const {openMail}=await import('./mail.js?v=1')
  if(ticket!==screen||!win.open)return
- book=openMail({pane,win,esc,today,date,notify,api,media,slot:user.slot,stopSound,
+ book=openMail({pane,win,esc,today,date,notify,api,media,slot:user.slot,stopSound:player.pause,
   backToStory:()=>backTo('timeline')})
  await book.start(kind,selected)
 }
+async function songs(selected){
+ show(apps.music,'<p>Opening…</p>')
+ const ticket=screen
+ const {openSongs}=await import('./songs.js?v=1')
+ if(ticket!==screen||!win.open)return
+ book=openSongs({pane,win,esc,date,today,api,notify,player,partner:!!user.slot,
+  backToStory:()=>backTo('timeline')})
+ await book.start(selected)
+}
 async function folder(kind){
+ if(kind==='music')return songs()
  if(kind==='letter'||kind==='voice')return mailbox(kind)
  if(kind==='game')return game()
  if(kind==='timeline')return timeline()
@@ -243,11 +255,9 @@ async function folder(kind){
  items=rows.filter(r=>r.kind===kind)
  items.sort((a,b)=>b.date.localeCompare(a.date))
  const add=user.slot?'<button class="btn primary" id="add">+ Add '+names[kind]+'</button>':'<small>Guest · Read only</small>'
- const music=kind==='music'?'<div class="row"><button id="melody" class="btn">♫ Play music box</button><button id="quiet" class="link">Stop music</button></div>':''
  const cards=items.map((r,i)=>'<button class="entry" data-i="'+i+'">'+'<small>'+date(r.date)+(user.slot?(r.shared?' · Shared':' · Private'):'')+'</small>'+esc(r.title)+'</button>').join('')
  const blank=user.slot?empty[kind]:'No memories have been shared here yet.'
- show(apps[kind],'<div class="row"><small>'+items.length+' '+(items.length===1?'item':'items')+'</small>'+add+'</div>' +music+(cards?'<div class="stack">'+cards+'</div>':'<div class="empty">'+icon(kind)+blank+'</div>'))
- on('#melody',()=>play());on('#quiet',stopSound)
+ show(apps[kind],'<div class="row"><small>'+items.length+' '+(items.length===1?'item':'items')+'</small>'+add+'</div>' +(cards?'<div class="stack">'+cards+'</div>':'<div class="empty">'+icon(kind)+blank+'</div>'))
  const open=run(r=>detail(r,kind))
  on('#add',()=>edit(kind,null,kind))
  for(const el of all('[data-i]'))el.onclick=()=>open(items[el.dataset.i])
@@ -255,23 +265,19 @@ async function folder(kind){
 async function detail(r,from){
  if(r.kind==='photo')return photos('photo',r)
  if(r.kind==='letter'||r.kind==='voice')return mailbox(r.kind,r)
- const i=items.indexOf(r),audio=r.kind==='music'
+ if(r.kind==='music')return songs(r)
+ const i=items.indexOf(r)
  const nav='<div class="row"><button class="link" id="list">‹ '+apps[from]+'</button><span>'+date(r.date)+'</span></div>'
  const actions=user.slot?'<div class="row"><button class="btn" id="edit">Edit</button><button class="link" id="del">Delete</button></div>':''
  const gallery=items.length>1?'<div class="row"><button class="btn" id="prev">‹ Prev</button><small>'+(i+1)+' / '+items.length+'</small><button class="btn" id="next">Next ›</button></div>':''
- const link=musicLink(r.link),player=embed(r.link)
  show(r.title,nav+'<div class="stack">'+
  (r.body?'<div class="paper">'+esc(r.body)+'</div>':'')+
- (audio&&r.hasMedia?'<audio controls preload="metadata"></audio>'+(r.kind==='music'?'<button class="btn" id="bgmusic">Play in background</button>':''):'')+
- (link?'<a href="'+esc(link.href)+'" target="_blank" rel="noopener noreferrer">Open song ↗</a>':'')+
- (player?'<button class="btn" id="embed">Load player</button>':'')+
  gallery+actions+'</div>')
  if(from==='timeline'){
   win.classList.add('photo-book','story-detail')
   if(user.slot)$('#del').textContent='Remove from timeline'
  }
  on('#list',()=>backTo(from));on('#prev',()=>detail(items[(i-1+items.length)%items.length],from));on('#next',()=>detail(items[(i+1)%items.length],from))
- on('#embed',()=>{$('#embed').outerHTML='<iframe title="Song player" height="240" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="'+esc(player)+'"></iframe>'})
  on('#edit',()=>edit(r.kind,r,from))
  on('#del',async()=>{
   const ticket=screen
@@ -284,48 +290,25 @@ async function detail(r,from){
   }
   if(ticket===screen&&win.open)await backTo(from)
  })
- const target=$('#pane audio')
- if(target){
-  const src=await media(r)
-  if(!target.isConnected)return
-  target.src=src;target.alt=r.title
-  on('#bgmusic',()=>{target.pause();return play(src)})
- }
 }
 
 function edit(kind,r,from){
- const audio=kind==='music',music=audio
- const upload=audio?'<label>'+(r?'Replace file (optional)':'Audio file · up to 16 MB')+'<input type="file" id="file" accept="'+('audio/*,.m4a,.mp3')+'"></label><small id="fileinfo"></small>':''
  const check=(name,label,v)=>'<label class="check"><input type="checkbox" name="'+name+'" '+(v?'checked':'')+'>'+label+'</label>'
- show((r?'Edit ':'New ')+names[kind],'<form>'+upload+(music?'<label>Or paste an HTTPS song link<input type="url" name="link" placeholder="YouTube, Spotify or another link" value="'+esc(r?.link)+'"></label>':'')+
+ show((r?'Edit ':'New ')+names[kind],'<form>'+
  '<label>Title<input required name="title" maxlength="120" value="'+esc(r?.title)+'" placeholder="Give this memory a name"></label>'+
  '<label>Date<input required type="date" name="date" value="'+esc(r?.date||today())+'"></label>'+
- '<label>Message<textarea name="body" maxlength="15000" '+(!audio?'required':'')+'>'+esc(r?.body)+'</textarea></label>' +
+ '<label>Message<textarea name="body" maxlength="15000" required>'+esc(r?.body)+'</textarea></label>' +
  check('milestone','Show on our timeline',r?.milestone)+check('shared','Share with all visitors',r?.shared)+
  '<small>Private by default. Sharing makes the text, date and attached file visible to anyone with the link.</small><div class="row"><button class="link" id="cancel" type="button">Cancel</button><button class="btn primary" type="submit">Save memory</button></div></form>')
  if(from==='timeline')win.classList.add('photo-book','story-detail')
  on('#cancel',()=>backTo(from))
- const f=$('form'),input=$('#file'),info=$('#fileinfo'),save=$('form [type=submit]')
- let content=null
- if(input)input.onchange=run(async()=>{
-  const file=input.files[0];content=null
-  if(!file)return
-  save.disabled=true;info.textContent='Preparing file…'
-  try{
-   if(file.size>16000000||!file.type.startsWith('audio/'))throw Error('Choose an audio file up to 16 MB.')
-   content=await dataURL(file);info.textContent='Ready to save.'
-  }catch(e){input.value='';info.textContent=e.message;throw e}
-  finally{save.disabled=false}
- })
+ const f=$('form')
  formSubmit(async fields=>{
-  const link=fields.link?.trim()||''
-  if(link&&!musicLink(link))throw Error('Use a secure https:// link.')
-  if(audio&&!content&&!r?.hasMedia&&!link)throw Error('Add a file'+(music?' or a link':'')+' first.')
-  const item={id:r?.id||crypto.randomUUID(),kind,title:fields.title.trim(),date:fields.date,body:fields.body.trim(),link,
+  const item={id:r?.id||crypto.randomUUID(),kind,title:fields.title.trim(),date:fields.date,body:fields.body.trim(),link:'',
    shared:!!fields.shared,milestone:!!fields.milestone,gps:null,
-   updated:r?.updated,hasMedia:!!content||!!r?.hasMedia}
+   updated:r?.updated,hasMedia:false}
   if(!item.title)throw Error('Please enter a title.')
-  await api('save',{item,media:content,oldPath:r?.mediaPath})
+  await api('save',{item})
   if(!f.isConnected)return
   await backTo(from);notify('Memory saved ♥')
  })

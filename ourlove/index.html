@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="photos.css?v=1">
 <link rel="stylesheet" href="story.css?v=1">
 <link rel="stylesheet" href="mail.css?v=1">
+<link rel="stylesheet" href="songs.css?v=1">
 <link rel="preload" href="florets.webp" as="image" media="(prefers-reduced-motion: no-preference)">
 <link rel="preload" href="posy.webp" as="image">
 <link rel="preload" href="study-tall.webp" as="image" media="(max-aspect-ratio: 9/10)" fetchpriority="low">
@@ -25,6 +26,7 @@
    <span id="identity"></span>
  </div>
  <div class="tools">
+ <button id="nowPlaying" hidden></button>
  <time></time>
  <button id="sound" class="glass" aria-pressed="false"></button>
  <button id="full" class="glass" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20"><path d="M2 8V2H8 M12 2H18V8 M2 12V18H8 M12 18H18V12"/></svg></button>
@@ -98,6 +100,6 @@
 </main>
 <dialog id="win"><div class="bar"><strong></strong><button id="close" aria-label="Close">×</button></div><div id="pane"></div></dialog>
 <div id="toast" role="status"></div>
-<audio id="track" loop></audio>
-<script type="module" src="main.js?v=13"></script>
+<audio id="track" preload="metadata"></audio>
+<script type="module" src="main.js?v=14"></script>
 </body></html>

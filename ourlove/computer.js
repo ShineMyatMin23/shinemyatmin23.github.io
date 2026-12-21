@@ -1,4 +1,4 @@
-import {usbClick} from './art.js?v=9'
+import {usbClick} from './art.js?v=10'
 
 const $=selector=>document.querySelector(selector)
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))

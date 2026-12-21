@@ -19,6 +19,9 @@ async function connect(){
 }
 export async function api(op,p={}){
  if(!cloud){
+  if(op==='songs')return (await api('list')).filter(row=>row.kind==='music')
+  if(op==='audio')return api('media',p)
+  if(op==='save'&&p.media instanceof Blob)p={...p,media:await dataURL(p.media)}
   if(!['127.0.0.1','localhost'].includes(location.hostname)){
    if(op==='logout')return true
    if(op==='list')return []
@@ -64,11 +67,11 @@ export async function api(op,p={}){
   const row=check(await db.from('love_entries').select('info').eq('id',p.id).maybeSingle())
   return row?.info?.kind==='timeline'?{date:row.info.date}:null
  }
- if(op==='list'||op==='mail'){
+ if(op==='list'||op==='mail'||op==='songs'){
   const {session}=check(await db.auth.getSession())
-  const mail=op==='mail'
+  const mail=op==='mail',songs=op==='songs'
   if(mail&&!['letter','voice'].includes(p.kind))throw Error('Invalid mailbox.')
-  const columns='id,info,shared,updated,media_path'+(mail?',stationery':session?',delivery_at,love_places(coords),love_photo_details(album,place,favorite)':'')
+  const columns='id,info,shared,updated,media_path'+(mail?',stationery':session&&!songs?',delivery_at,love_places(coords),love_photo_details(album,place,favorite)':'')
   const rows=[]
   for(let offset=0;;offset+=250){
    let query
@@ -76,6 +79,7 @@ export async function api(op,p={}){
    else{
     query=db.from('love_entries').select(columns)
     if(mail)query=query.eq('info->>kind',p.kind)
+    if(songs)query=query.eq('info->>kind','music')
    }
    const page=check(await query.order('id').range(offset,offset+249))
    for(const r of page){
@@ -84,22 +88,23 @@ export async function api(op,p={}){
     if(!mail&&r.delivery_at&&Date.parse(r.delivery_at)>Date.now())continue
     const item={...r.info,id:r.id,updated:r.updated,shared:r.shared,mediaPath:r.media_path,hasMedia:!!r.media_path}
     if(mail)Object.assign(item,{design:r.stationery,sender:r.sender_slot,deliver:r.delivery_at,waiting:!!r.waiting})
-    else if(session)Object.assign(item,{gps:r.love_places?.coords||null,...r.love_photo_details})
+    else if(session&&!songs)Object.assign(item,{gps:r.love_places?.coords||null,...r.love_photo_details})
     rows.push(item)
    }
    if(page.length<250)return rows
   }
  }
  const files=db.storage.from('memories')
- if(op==='media'){
+ if(op==='media'||op==='audio'){
   if(!p.path)throw Error('No attachment is available.')
-  return dataURL(check(await files.download(p.path)))
+  const file=check(await files.download(p.path))
+  return op==='audio'?file:dataURL(file)
  }
  if(op==='save'){
   const {id,updated,shared,gps,album,place,favorite,mediaPath,design,deliver,sender,waiting,...info}=p.item
   let path=null
   if(p.media){
-   const file=await (await fetch(p.media)).blob()
+   const file=p.media instanceof Blob?p.media:await (await fetch(p.media)).blob()
    path=id+'/'+crypto.randomUUID()
    check(await files.upload(path,file,{contentType:file.type,cacheControl:'0',upsert:false}))
   }

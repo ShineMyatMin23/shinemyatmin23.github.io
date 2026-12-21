@@ -67,9 +67,13 @@ export function embed(link){
  const u=musicLink(link)
  if(!u)return ''
  const host=u.hostname.replace(/^www\./,'')
- const id=host==='youtu.be'?u.pathname.split('/')[1]:['youtube.com','music.youtube.com','m.youtube.com'].includes(host)?u.searchParams.get('v'):''
+ const youtube=['youtube.com','music.youtube.com','m.youtube.com','youtube-nocookie.com'].includes(host)
+ const id=host==='youtu.be'?u.pathname.split('/')[1]:youtube?
+  (u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})\/?$/)?.[1]):''
  if(/^[\w-]{11}$/.test(id||''))return 'https://www.youtube-nocookie.com/embed/'+id
- const track=u.pathname.match(/^\/(track|playlist|album)\/([a-zA-Z0-9]+)/)
- if(host==='open.spotify.com'&&track)return 'https://open.spotify.com/embed'+track[0]
+ if(youtube&&u.pathname==='/playlist'&&/^[\w-]{10,100}$/.test(u.searchParams.get('list')||''))
+  return 'https://www.youtube-nocookie.com/embed/videoseries?list='+u.searchParams.get('list')
+ const track=u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|playlist|album)\/([a-zA-Z0-9]+)\/?$/)
+ if(host==='open.spotify.com'&&track)return 'https://open.spotify.com/embed/'+track[1]+'/'+track[2]
  return ''
 }
