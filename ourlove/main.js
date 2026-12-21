@@ -1,4 +1,4 @@
-import {play,stopSound} from './art.js?v=7'
+import {play,stopSound} from './art.js?v=8'
 import {apps,icon} from './icons.js?v=2'
 import {api,cloud} from './store.js?v=4'
 import {photo,dataURL,embed,musicLink} from './media.js'

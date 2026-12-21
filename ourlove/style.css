@@ -45,36 +45,14 @@ h1 em{letter-spacing:-.065em;font-weight:400}
 #signin{color:#fffcf0;background:var(--green);border-color:var(--green)}
 .textbtn{gap:8px;min-height:42px;color:#65583c;padding:8px 14px}
 .textbtn:hover{text-decoration:underline;text-underline-offset:4px}
-.replays{display:flex;align-items:center;justify-self:center;margin-top:-1.1svh}
-#replay{padding-inline:14px}
-#letter{position:relative;justify-content:center;width:44px;padding:0}
-#letter:before{content:"";position:absolute;left:0;height:14px;border-left:1px solid #89785466}
-#flowers{position:absolute;pointer-events:none;display:block;filter:drop-shadow(1px 7px 5px #78521b22)}
-.garden.modeled{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.garden.held{cursor:grabbing}
-.garden.modeled:focus-visible{outline:2px dotted #6e8156;outline-offset:2px;border-radius:12%}
-.growing #bouquet{opacity:0}
-#bouquet{position:relative;pointer-events:none}
-.modeled #bouquet{z-index:1}
-.butterfly,.turn-hint{z-index:2}
-#home:not(.opening) .garden:not(.turned) .turn-hint{animation:inviteTurn 5s both}
-@keyframes inviteTurn{0%,100%{opacity:0}12%,81%{opacity:1}}
-.turn-hint{display:flex;position:absolute;top:100%;left:50%;translate:-50% 0;align-items:center;gap:6px;white-space:nowrap;color:#72603d;font:500 clamp(11px,1.48svh,14px)/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;transition:opacity .45s;pointer-events:none}
-.turn-hint svg{width:20px;height:15px;stroke-width:1.45}
-.turned .turn-hint,.opening .turn-hint{opacity:0}
-#home.growing #intro{background:transparent;cursor:pointer}
-.growing .envelope,.growing #bloom{display:none}
-.growing:not(.uncover) :is(.heading,.actions,.butterfly,.replays){opacity:0}
-.growing.uncover :is(.heading,.actions,.replays){animation:revealLogin .65s ease-out both}
-.growing #skip{animation:skipFade 4.08s linear both}
-@keyframes skipFade{0%,93%{opacity:1}100%{opacity:0}}
-@keyframes revealLogin{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+#replay{margin-top:-1.1svh}
 #intro{position:fixed;inset:0;z-index:5;overflow:hidden;display:grid;place-items:center}
 #bloom{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 #skip{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));background:#fff9eabf;border-radius:26px}
 .opening:not(.uncover) .butterfly,.opening:not(.uncover) .butterfly use{animation:none}
 #home.uncover #intro{background:transparent}
 .uncover .envelope{display:none}
+.uncover #skip{opacity:0;transition:opacity .25s;pointer-events:none}
 .envelope{position:relative;isolation:isolate;width:min(64vw,45svh,327px);aspect-ratio:1.54;background:linear-gradient(#c6a574,#f7ddae);border-radius:5px;box-shadow:0 25px 40px -16px #75492961,0 4px 10px #78531d17;perspective:960px;transform:rotate(-5deg);font-size:min(6vw,4svh,30px)}
 .envelope:after,.flap,.fold,.fold:before,.fold:after,.card,.seal{position:absolute;inset:0;border-radius:inherit}
 .envelope:after{content:"";z-index:4;pointer-events:none;background:url(paper.webp) center/250% 160%;opacity:.32;mix-blend-mode:multiply}
@@ -85,10 +63,10 @@ h1 em{letter-spacing:-.065em;font-weight:400}
 .card{inset:6% 6% 8%;padding:6% 0;text-align:center;background:linear-gradient(125deg,#fffef2,#fff7e5);border:1px solid #ceb987;outline:1px solid #dacba6;outline-offset:-7px;font:italic 1em Georgia,serif;box-shadow:0 -5px 13px #9c703c21}
 .card svg{display:block;width:27%;height:auto;margin:3% auto;stroke-width:1;opacity:.7}
 .seal{inset:59% auto auto 50%;transform:translate(-50%,-50%);z-index:5;display:grid;place-items:center;aspect-ratio:1;width:18%;border-radius:56% 44% 50% 53%;background:radial-gradient(ellipse at 35% 17%,#bfc097,#80875c 59%,#585f3c 62%,#959864 69%,#576340);box-shadow:inset 1px 2px 3px #fcfade70,0 2px 4px #7145155c;color:#faf1cd;text-shadow:1px 2px 2px #424332}
-.unfold .envelope{animation:letter 1.3s both}
-.unfold .seal{animation:unseal .41s .36s both}
-.unfold .flap{animation:openflap .72s .54s ease-in-out forwards}
-.unfold .card{animation:rise .85s .91s cubic-bezier(.18,.75,.29,1) forwards}
+.unfold .envelope{animation:letter 1.78s both}
+.unfold .seal{animation:unseal .56s .54s both}
+.unfold .flap{animation:openflap .97s .8s ease-in-out forwards}
+.unfold .card{animation:rise 1.08s 1.31s cubic-bezier(.18,.75,.29,1) forwards}
 @keyframes letter{0%{transform:translateY(6%) rotate(-7deg)}100%{transform:translateY(12%) rotate(0)}}
 @keyframes unseal{100%{transform:translate(-50%,60%) rotate(32deg);opacity:0}}
 @keyframes openflap{0%,49%{z-index:3}50%,100%{z-index:-1}100%{transform:rotateX(180deg)}}
@@ -209,8 +187,7 @@ details .row label{flex:1;min-width:105px}
 
  .heading p{letter-spacing:.23em;gap:9px}
  .garden{width:min(72vw,37svh)}
- .actions{flex-direction:column;gap:12px;margin-top:max(.4svh,6px)}
- .replays .textbtn{padding-inline:10px;font-size:13px}
+ .actions{flex-direction:column;gap:12px;margin-top:.4svh}
  .choice{font-size:16px;width:min(71vw,300px);min-height:clamp(46px,6svh,58px)}
  #hint{font-size:14px}
  footer{gap:8px;padding-inline:7px;font-size:12px}
@@ -232,7 +209,7 @@ details .row label{flex:1;min-width:105px}
  .heading p{font-size:9px;letter-spacing:.15em;gap:6px}
  .actions{flex-direction:column;gap:9px}
  .choice{min-height:40px;font-size:14px;width:min(100%,220px)}
- .replays .textbtn{min-height:34px;font-size:12px;gap:5px;padding-inline:8px}
+ #replay{justify-self:center;min-height:34px;font-size:12px}
  .icons{grid-template-columns:repeat(5,1fr);width:100%;gap:10px 2px}
  .icons button{font-size:12px;min-height:72px}
  .icons svg{width:44px;height:44px}
@@ -243,7 +220,7 @@ details .row label{flex:1;min-width:105px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}
- #intro,.replays{display:none}
+ #intro,#replay{display:none}
  .zoom .machine{transform:none}
 }
 #access{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
