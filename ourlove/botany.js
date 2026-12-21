@@ -26,7 +26,7 @@ export function createModel(){
  let seed=752,
   random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},
   between=(a,b)=>a+random()*(b-a)
- const data=[],faces=[],groups=[]
+ const data=[],faces=[],groups=[],uv=[]
  let group
  function part(type,center=[0,0,0],angle=0,scale=1){
   group={type,center,angle,scale,seed:random(),first:data.length/16,last:0,begin:faces.length,end:0}
@@ -37,7 +37,9 @@ export function createModel(){
  function grid(n,m,sample,shine=0){
   const base=data.length/16,k=m+1
   for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
-   const [p,color,closed=p,delay=0]=sample(i/n,j/m)
+   const [p,color,closed=p,delay=0,paint]=sample(i/n,j/m)
+   if(paint)uv.push(paint[0]/1254,paint[1]/1254,paint[2])
+   else uv.push(0,0,0)
    data.push(p[0],p[1],p[2],closed[0],closed[1],closed[2],0,0,0,0,0,0,color[0],color[1],color[2],shine+delay*.1)
    if(i&&j){
     const v=base+i*k+j
@@ -86,6 +88,61 @@ export function createModel(){
    return [q,color]
   },1)
  }
+ // Cubic outlines of the two ivory lilies in the 1254px watercolor.
+ // Each surface has its own rise, recurve and twist perpendicular to the painting.
+ const inch=1254*.218,eye=.163
+ const fromArt=(x,y,z)=>{
+  const v=(627-y)/inch
+  return [(x-627)/inch,v*cos(eye)+z*sin(eye),z*cos(eye)-v*sin(eye)]
+ }
+ function ivoryLily(center,slot){
+  const [x,y,depth]=slot?[438,481,1.42]:[672,307,1.11]
+  // Left/right Bezier handles, tip and depth profile (in painting pixels).
+  const petals=slot?[
+   [523,585,547,524,536,513,493,403,432,358,112,-21],
+   [316,375,279,167,446,183,412,214,503,345,99,-55],
+   [359,313,173,244,159,450,205,360,281,486,119,-23],
+   [327,390,118,517,256,606,205,534,392,491,140,11],
+   [301,410,402,604,489,635,469,537,565,375,180,72],
+   [446,257,689,223,642,398,619,304,516,445,137,0]
+  ]:[
+   [569,124,437,228,480,311,502,197,610,326,112,-32],
+   [602,88,456,113,478,205,430,37,711,38,101,-50],
+   [599,122,676,24,701,49,863,80,809,254,111,-8],
+   [812,117,1009,177,947,315,902,212,763,306,135,-32],
+   [732,225,923,287,809,448,808,360,761,318,160,54],
+   [545,240,535,370,601,439,598,400,716,350,151,76]
+  ]
+  const stem=norm([slot?-.32:.24,.946,.32]),bud=space(center,basis(stem))
+  for(let j=0;j<6;j++){
+   const [ax,ay,bx,by,tx,ty,cx,cy,dx,dy,rise,tip]=petals[j]
+   const angle=Math.atan2(y-ty,tx-x)
+   grid(27,16,(t,s)=>{
+    const u=1-t,w=s*2-1,v=sin(PI*t)
+    const X=u*u*u*x+3*t*u*u*(ax*(1-s)+dx*s)+3*t*t*u*(bx*(1-s)+cx*s)+t*t*t*tx
+    const Y=u*u*u*y+3*t*u*u*(ay*(1-s)+dy*s)+3*t*t*u*(by*(1-s)+cy*s)+t*t*t*ty
+    const Z=rise*sin(PI*t*.92)+tip*t*t+(19*w*w+10*w*sin(t*5+j)+5*sin(t*15+j))*v
+    const p=fromArt(X,Y,depth+Z/inch)
+    const a=angle+.91*w+.13*t,r=.018+.15*v**.71
+    const b=bud(cos(a)*r,sin(a)*r,t*.83)
+    let col=mix([164,164,61],[255,244,207],smooth(t*2.7))
+    col=mix(col,[255,251,242],smooth(t*1.65))
+    return [p,col,b,.18*(j%2),[X,Y,.92]]
+   },1)
+  }
+  const pollen=slot?[[331,356,-.7],[376,328,.23],[408,330,1.13],[417,364,.81],[395,385,.1],[341,405,-.18]] :
+    [[720,157,-.64],[734,188,-.5],[796,194,.65],[777,216,.32],[787,210,.69],[728,196,-.21]]
+  for(const [u,v,a] of pollen){
+   const p=fromArt(u,v,depth+.78+.05*sin(u))
+   const joint=fromArt(x*.57+u*.43,y*.67+v*.33,depth+.49)
+   tube(center,mix(center,joint,.45),joint,p,.013,.008,[215,189,74],8,5,center)
+   const l=norm([sin(a),cos(a),.23])
+   ellipsoid(p,.022,.018,.081,[161,74,20],8,6,basis(l),center)
+  }
+  const point=slot?fromArt(352,354,depth+.85):fromArt(769,153,depth+.82)
+  tube(center,mix(center,point,.29),mix(center,point,.67),point,.019,.012,[164,166,64],9,5,center)
+  ellipsoid(point,.035,.032,.032,[144,130,42],8,5,null,center)
+ }
  // Recurved lily tepals, their nectar guides, freckles and six pollen-bearing filaments.
  function lily(center,axis,size,rotation){
   const frame=basis(axis),at=space(center,frame,size)
@@ -101,7 +158,7 @@ export function createModel(){
     const angle=a+bias*t+.045*sin(5*t+j)
     const p=at(r*cos(angle)-u*sin(angle),r*sin(angle)+u*cos(angle),v)
     const k=.05+.225*sin(PI*t)**.75-.044*edge
-    const closed=at(k*cos(a)-u*.48*sin(a),k*sin(a)+u*.48*cos(a),1.09*t)
+    const closed=space(center,basis(norm(vec(axis,[0,1.4,0]))),size)(k*cos(a)-u*.48*sin(a),k*sin(a)+u*.48*cos(a),1.09*t)
     return [p,closed]
    }
    grid(18,10,(t,s)=>{
@@ -110,7 +167,7 @@ export function createModel(){
     col=mix(col,[255,253,242],smooth((t-.2)*1.9+.32*abs(w)))
     if(abs(w)<.01)col=mix(col,[226,204,136],.34*(1-t))
     col=mul(col,.96+.05*abs(w)+.02*sin(s*36+j))
-    return [p,col,b,.04+.15*inner]
+    return [p,col,b,.04+.15*inner,[434-47*t+53*w*sin(t*PI),461-256*t,.63]]
    },1)
    for(let k=0;k<18;k++){
     const t=between(.23,.64),w=between(-.68,.68),[p,b]=petal(t,w,.006),r=size*between(.005,.012)
@@ -130,6 +187,7 @@ export function createModel(){
  // Overlapping cupped petals spiral inward. The outer guard petals roll back first.
  function rose(center,axis,size,rotation){
   const at=space(center,basis(axis),size)
+  const budAt=space(center,basis(norm(vec(axis,[0,1.47,0]))),size)
   ellipsoid(center,size*.38,size*.36,size*.41,[194,130,37],9,6,null,center)
   for(let j=0;j<27;j++){
    const layer=j/26,a=rotation+j*2.39996,sz=1-.86*layer
@@ -144,11 +202,15 @@ export function createModel(){
     const r=rad+.063*sin(7*s+j)*t*t+.086*w*t
     const p=at(cos(angle)*r,sin(angle)*r,h)
     const b=sz*(.04+.31*sin(PI*t*.98))
-    const bud=at(cos(angle)*b,sin(angle)*b,t*.91-.23)
+    const bud=budAt(cos(angle)*b,sin(angle)*b,t*1.24-.09)
     let col=mix([171,87,20],[255,195,73],smooth(t*1.35))
     col=mix(col,[255,244,192],pow(t,2.7)*(.96-.64*layer)+.25*(1-layer))
     col=mul(col,light*(.92-.16*edge+.163*t+.065*tip))
-    return [p,col,bud,layer*.42]
+    const u=r*cos(angle),v=r*sin(angle),k=.88/max(1,hypot(u,v))
+    const colX=(p[0]-center[0])/size,colY=((p[1]-center[1])*cos(eye)-(p[2]-center[2])*sin(eye))/size
+    const paint=group.slot===3?[853+94*colX,519-83*colY,.84]:
+      group.slot===2?[633+112*colX,656-88*colY,.9]:[634+125*u*k,643-95*v*k,.46]
+    return [p,col,bud,layer*.42,paint]
    },1)
   }
  }
@@ -171,7 +233,7 @@ export function createModel(){
  const centers=[]
  // Main blooms are arranged around a dome. There is a separate display on the reverse.
  function flower(kind,x,y,z,angle,lift,size,turn,slot){
-  const center=[x,y,z],axis=radial(angle,cos(lift),sin(lift))
+  const center=slot===0?fromArt(672,307,1.11):slot===1?fromArt(438,481,1.42):[x,y,z],axis=radial(angle,cos(lift),sin(lift))
   const link=part('stalk',center,angle,size)
   link.slot=slot
   const base=radial(angle,.12,-1.09),knee=vec(center,mul(axis,-.35))
@@ -191,27 +253,28 @@ export function createModel(){
   const head=part('head',center,angle,size)
   head.slot=slot;head.kind=kind
   centers.push([...center,size,axis])
-  if(kind==='lily')lily(center,axis,size,turn)
+  if(slot<2)ivoryLily(center,slot)
+  else if(kind==='lily')lily(center,axis,size,turn)
   else rose(center,axis,size,turn)
  }
  flower('lily', .23,1.34,.59,.16,.53,.75,.26,0)
  flower('lily',-.73,.96,.99,-.34,.42,.766,.53,1)
- flower('rose', .05,.529,1.38,.02,.47,.434,.6,2)
- flower('rose', .89,.839,1.025,.5,.47,.423,1.8,3)
- flower('rose',-.77,1.44,-.16,-1.73,.71,.49,1.9,4)
+ flower('rose', .024,.286,1.57,.06,.675,.483,.6,2)
+ flower('rose', .77,.677,1.25,.51,.61,.411,1.8,3)
+ flower('rose',-.77,1.31,-.16,-1.73,.71,.49,1.9,4)
  flower('lily',1.06,1.05,-.38,1.98,.42,.68,.85,5)
  flower('lily',-.39,1.15,-1,-2.64,.51,.76,.28,6)
  flower('rose',.59,.79,-1.12,2.85,.37,.48,1.6,7)
  flower('rose',-.38,.59,-1.32,-2.9,.26,.42,.2,8)
  flower('rose',-1.14,.68,-.45,-1.95,.48,.48,1.4,9)
- flower('rose',.23,1.66,-.48,2.42,1.10,.48,1.82,10)
+ flower('rose',.23,1.48,-.48,2.42,1.10,.48,1.82,10)
  flower('rose',1.22,.75,.24,1.42,.43,.43,.97,11)
  // Loose alpine flower sprays, chamomile and golden mimosa.
  function spray(kind,a,r,h,width,count){
   const c=radial(a,r,h),base=radial(a,.16,-1)
   const g=part('spray',c,a)
   g.kind=kind
-  const axis=radial(a,.88,.48),at=space(c,basis(axis)),blue=kind==='blue',gold=kind==='gold'
+  const axis=radial(a,.87,.49),at=space(c,basis(axis)),blue=kind==='blue',gold=kind==='gold'
   const split=mix(base,c,.79)
   tube(base,mix(base,c,.52),mix(base,c,.56),split,.015,.009,green,4,4)
   for(let i=0;i<count;i++){
@@ -220,7 +283,7 @@ export function createModel(){
    const d=norm(vec(axis,[between(-.47,.47),between(-.38,.59),between(-.4,.4)]))
    tube(split,mix(split,p,.56),sub(p,mul(d,.08)),p,.007,.005,[127,145,51],3,3)
    if(gold){
-    const b=between(.03,.062)
+    const b=between(.026,.053)
     ellipsoid(p,b,b,b,[255,between(172,213),39],6,4)
    }else floret(p,d,blue?between(.06,.102):between(.087,.147),blue)
   }
@@ -285,10 +348,31 @@ export function createModel(){
    leaf(stem,vec(stem,radial(a+s*1.469,.149+.115*random(),between(.102,.22))),.055,[145,152,95],a)
   }
  }
+ // Arching olive sprays around the crown.
+ for(const [a,y,r] of [[-.96,1.846,1.82],[.914,1.917,1.795],[-1.294,1.192,2.016],[1.32,.861,1.989],[-1.22,.82,2.009]]){
+  const c=radial(a,r,y),root=radial(a,.132,-1.05),p1=radial(a,.35,.816),p2=radial(a-.19,r*.78,y*.941)
+  part('leaves',c,a)
+  tube(root,p1,p2,c,.015,.009,olive,9,4)
+  for(let j=0;j<10;j++){
+   const stem=curve(root,p1,p2,c,.54+j*.049)
+   const end=vec(stem,radial(a+(j%2?.85:-1.1),between(.25,.41),between(.096,.33)))
+   leaf(stem,end,between(.044,.093),[137,144,86],a+j*.38)
+  }
+ }
+ // Posies nestled between the two roses and under the lilies.
+ for(const [a,r,h] of [[-.43,1.73,.255],[-.569,1.65,.409],[.21,1.6,1.006],[.83,1.52,1.02],[-.82,1.17,1.379]]){
+  spray('blue',a,r,h,.22,11)
+ }
+ for(const [a,r,h] of [[-.096,1.661,.831],[.548,1.54,.207],[.734,1.432,.307],[-1.23,1.67,1.105]]){
+  spray('daisy',a,r,h,.22,5)
+ }
+ for(const [a,r,h] of [[-.88,1.871,.329],[.981,1.84,1.041],[.997,1.88,1.24],[-.673,1.111,1.91]]){
+  spray('gold',a,r,h,.223,24)
+ }
  // Tuck the leafy ends, stems and sprays inside the narrowing paper collar.
  for(let k=0;k<data.length;k+=16){
   const y=data[k+1],r=hypot(data[k],data[k+2])
-  const limit=.213+.865*max(0,y+1)**1.19+1.83*smooth((y-.045)/.39)
+  const limit=.239+.878*max(0,y+1)**1.19+1.83*smooth((y+.336)/.446)
   if(y<.49&&r>limit){
    const s=limit/r
    data[k]*=s;data[k+2]*=s;data[k+3]*=s;data[k+5]*=s
@@ -304,8 +388,8 @@ export function createModel(){
  }
  const fold=a=>.63*cos(10*a)+.23*cos(19*a+1)+.18*sin(36*a)
  grid(9,128,(t,s)=>{
-  const a=TAU*s,r=.265+.28*t**1.38+(.026+.095*t)*fold(a)
-  return [radial(a,r,-1-.87*t+.06*t*sin(7*a)),mul([232,191,135],(.59+.44*t)*(.9+.13*fold(a)))]
+  const a=TAU*s,r=.265+.34*t**1.35+(.026+.109*t)*fold(a)
+  return [radial(a,r,-1-(.894-.098*cos(3*a+.55))*t+.056*t*sin(7*a)),mul([249,210,158],(.65+.34*t)*(.931+.25*fold(a)))]
  })
  for(let i=0;i<2;i++){
   const tint=i?[234,194,143]:[251,224,179]
@@ -313,40 +397,50 @@ export function createModel(){
    const a=TAU*(j+.5+.21*(1-i))/10
    grid(12,16,(t,s)=>{
     const w=2*s-1,ang=a+.395*w+(.23-.43*i)*(1-t)
-    const h=.33+.09*cos(2*ang+PI)-i*.14-.25*abs(w)+.07*sin(3*ang+1)
+    const h=.054+.244*cos(2*ang+PI)-i*.154-.19*abs(w)+.06*sin(3*ang+1)
     const pleat=.06*fold(ang)+.04*cos(6*w)+.075*w
-    const r=.265+(.028+pleat*.24)+t**1.16*(1.19+i*.10+pleat)+.047*t**10
+    const r=.265+(.028+pleat*.24)+t**1.16*(1.39+i*.082+pleat)+.047*t**10
     const pos=radial(ang,r,-1+t*(h+1)+.025*sin(10*ang)*t)
-    const light=.81+.14*t+.164*sin(PI*t)+.63*pleat+.12*t**10-.16*abs(w)
-    return [pos,mul(tint,light)]
+    const light=.89+.15*t+.153*sin(PI*t)+.69*pleat+.12*t**10-.16*abs(w)
+    return [pos,mul(tint,light),pos,0,[322+150*s,754+54*(1-t),.32]]
    })
   }
  }
  // Double-face satin ribbon, with two loops, a wrapped knot and free, twisting tails.
  part('bow',[0,-1.01,.34])
- const silk=[153,166,101]
+ const silk=[166,178,122]
  grid(7,56,(t,s)=>[radial(s*TAU,.345+.025*sin(t*PI)+.012*cos(3*TAU*t),-1.16+.26*t),mul(silk,.95+.07*sin(t*PI))],2)
  for(const side of [-1,1]){
   grid(36,10,(t,s)=>{
    const w=2*s-1,angle=TAU*t
    const b=sin(t*PI),width=.058+.115*b
-   const x=.04+.69*b**1.26-.076*w*b
-   const y=-1.027+.15*b+.114*sin(angle)+w*width
-   const z=.405+.22*b+.174*sin(angle)+.035*cos(4*w+2*t)-.05*w*w
-   return [[side*x,y,z],mul(silk,.74+.22*b+.16*sin(angle)+.09*w*w)]
+   const x=.04+.778*b**1.16-.052*w*b
+   const y=-.951+.071*b+.093*sin(angle)+w*width
+   const z=.505+.22*b+.134*sin(angle)+.035*cos(4*w+2*t)-.05*w*w
+   return [[side*x-.087,y,z],mul(silk,.74+.22*b+.16*sin(angle)+.09*w*w),undefined,0,
+    [600+side*(34+175*b),902-(18+21*b)*w-16*sin(angle),-.70]]
   },2)
-  grid(38,8,(t,s)=>{
-   const w=s*2-1,angle=6.76*t+side*.27,x=t*1.57
-   const width=.14+.032*sin(4*t),tip=t**12
-   const p=[side*(.035+x+width*w*cos(angle)*.29+tip*.09*abs(w)),
-    -1.04-.84*t-.145*sin(6.3*t)+.142*sin(t*t*11)*t+width*w*cos(angle),
-    .42+.29*sin(t*6)+width*w*sin(angle)+.032*cos(w*3)]
-   return [p,mul(silk,.78+.2*smooth(t*4)+.07*w*w+.06*sin(angle))]
+  // The ribbon turns over itself twice before resting beside the cut stems.
+  const ribbon=side===1?
+    [[618,912,700,997,709,1152,847,1112],[847,1112,1045,1003,971,1259,1159,1219]]:
+    [[573,911,458,963,457,1116,317,1082],[317,1082,172,1029,246,1251,103,1190]]
+  grid(56,10,(t,s)=>{
+   const w=2*s-1,d=min(1,t*2|0),q=t*2-d
+   const [a,b,c,e,f,g,h,j]=ribbon[d]
+   const point=v=>curve([a,b,0],[c,e,0],[f,g,0],[h,j,0],v)
+   const [x,y]=point(q),normal=norm(sub(point(q+.001),point(q-.001)))
+   const twist=sin((t-.08)*PI*2.02)*1.25
+   const width=15+31*sin(t*PI)**.54-14*t**8
+   const px=x-normal[1]*width*w*cos(twist)*side
+   const py=y+normal[0]*width*w*cos(twist)*side
+   const z=.614+.196*sin(PI*t*2.18)+width*w*sin(twist)/inch+.019*cos(w*3)
+   const p=fromArt(px,py,z)
+   return [p,mul(silk,.88+.09*w*w+.086*sin(t*18)),p,0,[px,py,-.44]]
   },2)
  }
  grid(12,24,(t,s)=>{
   const a=TAU*s,r=.113+.022*sin(PI*t)+.009*cos(17*t+sin(a)*2)
-  return [[(t-.5)*.3,-1.01+r*cos(a),.494+r*sin(a)],mul(silk,.87+.09*cos(17*t+a))]
+  return [[(t-.5)*.225-.087,-.956+r*cos(a),.64+r*sin(a)],mul(silk,.87+.09*cos(17*t+a))]
  },2)
- return {groups,data:new Float32Array(data),indices:new Uint32Array(faces),centers}
+ return {groups,uv:new Float32Array(uv),data:new Float32Array(data),indices:new Uint32Array(faces),centers}
 }

@@ -46,13 +46,19 @@ h1 em{letter-spacing:-.065em;font-weight:400}
 .textbtn{gap:8px;min-height:42px;color:#65583c;padding:8px 14px}
 .textbtn:hover{text-decoration:underline;text-underline-offset:4px}
 .replays{display:flex;align-items:center;justify-self:center;margin-top:-1.1svh}
-#letter{position:relative}
+#replay{padding-inline:14px}
+#letter{position:relative;justify-content:center;width:44px;padding:0}
 #letter:before{content:"";position:absolute;left:0;height:14px;border-left:1px solid #89785466}
 #flowers{position:absolute;pointer-events:none;display:block;filter:drop-shadow(1px 7px 5px #78521b22)}
 .garden.modeled{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .garden.held{cursor:grabbing}
 .garden.modeled:focus-visible{outline:2px dotted #6e8156;outline-offset:2px;border-radius:12%}
-.modeled #bouquet,.growing #bouquet{visibility:hidden}
+.growing #bouquet{opacity:0}
+#bouquet{position:relative;pointer-events:none}
+.modeled #bouquet{z-index:1}
+.butterfly,.turn-hint{z-index:2}
+#home:not(.opening) .garden:not(.turned) .turn-hint{animation:inviteTurn 5s both}
+@keyframes inviteTurn{0%,100%{opacity:0}12%,81%{opacity:1}}
 .turn-hint{display:flex;position:absolute;top:100%;left:50%;translate:-50% 0;align-items:center;gap:6px;white-space:nowrap;color:#72603d;font:500 clamp(11px,1.48svh,14px)/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;transition:opacity .45s;pointer-events:none}
 .turn-hint svg{width:20px;height:15px;stroke-width:1.45}
 .turned .turn-hint,.opening .turn-hint{opacity:0}
@@ -60,7 +66,8 @@ h1 em{letter-spacing:-.065em;font-weight:400}
 .growing .envelope,.growing #bloom{display:none}
 .growing:not(.uncover) :is(.heading,.actions,.butterfly,.replays){opacity:0}
 .growing.uncover :is(.heading,.actions,.replays){animation:revealLogin .65s ease-out both}
-.growing.uncover #skip{opacity:0;transition:opacity .28s}
+.growing #skip{animation:skipFade 4.08s linear both}
+@keyframes skipFade{0%,93%{opacity:1}100%{opacity:0}}
 @keyframes revealLogin{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 #intro{position:fixed;inset:0;z-index:5;overflow:hidden;display:grid;place-items:center}
 #bloom{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}

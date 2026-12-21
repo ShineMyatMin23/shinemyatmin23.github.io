@@ -1,5 +1,5 @@
-import {createModel} from './botany.js?v=5'
-import {duration,painter,project,shadeModel,software} from './petals.js?v=5'
+import {createModel} from './botany.js?v=6'
+import {duration,painter,project,shadeModel,software} from './petals.js?v=6'
 export {duration}
 const rest=.163
 const clampTilt=t=>Math.max(-.42,Math.min(1.09,t))
@@ -7,6 +7,7 @@ const clampTilt=t=>Math.max(-.42,Math.min(1.09,t))
 export function makeGarden(home,reduce){
  const box=home.querySelector('.garden'),hint=home.querySelector('.turn-hint')
  const model=shadeModel(createModel())
+ const artwork=home.querySelector('#bouquet')
  let canvas=home.querySelector('#flowers'),brush
  let yaw=0,pitch=rest,drag=null,spin=0,last=duration
  function useSoftware(){
@@ -22,6 +23,22 @@ export function makeGarden(home,reduce){
   draw(last)
  },{once:true})
 
+ // Use the existing same-origin painting for the petal, rose and silk materials.
+ // Keep the procedural palette if the browser cannot read canvas pixels.
+ function loadPaint(){
+  try{
+   const surface=document.createElement('canvas')
+   const w=surface.width=artwork.naturalWidth,h=surface.height=artwork.naturalHeight
+   const ctx=surface.getContext('2d')
+   ctx.drawImage(artwork,0,0)
+   model.paint=ctx.getImageData(0,0,w,h)
+   surface.width=surface.height=1
+  }catch{}
+  if(last===duration&&!home.classList.contains('opening'))draw()
+ }
+ if(artwork.complete&&artwork.naturalWidth)loadPaint()
+ else artwork.addEventListener('load',loadPaint,{once:true})
+ 
  // Use the window during the bloom, then crop to the bouquet to save memory.
  // Project the exact same pose onto both drawings at the end of the animation.
  function draw(time=duration,moving=false){
@@ -41,6 +58,14 @@ export function makeGarden(home,reduce){
   canvas.style.left=-x+'px';canvas.style.top=-y+'px'
   project(model,pw,ph,s*ratio,(x+s/2)*ratio,(y+s/2)*ratio,time,yaw,pitch)
   brush.paint(pw,ph)
+  // Keep the exact painted frontispiece when the bouquet faces straight ahead.
+  // The side, back and all bloom frames are rendered from the flower meshes.
+  const away=Math.hypot(Math.sin(yaw/2)*2,pitch-rest)
+  const front=artwork.complete&&artwork.naturalWidth?
+   Math.min(1,Math.max(0,(time-4.765)/.564),Math.max(0,1-away/.114)):0
+  const opacity=front*front*(3-2*front)
+  artwork.style.opacity=String(opacity)
+  canvas.style.opacity=String(1-opacity*opacity)
   box.classList.add('modeled')
  }
  function stop(){
@@ -50,6 +75,7 @@ export function makeGarden(home,reduce){
  function settle(){
   stop()
   yaw=0;pitch=rest
+  box.classList.remove('turned')
   draw()
  }
  function turn(by,tilt,ms,reset=false){
@@ -92,6 +118,8 @@ export function makeGarden(home,reduce){
   const {velocity,moved,time}=drag
   stop()
   if(!moved&&e.type==='pointerup')turn(Math.PI/2,pitch,760)
+  else if(e.type==='pointerup'&&Math.hypot(Math.sin(yaw/2)*2,pitch-rest)<.185)
+   turn(-Math.atan2(Math.sin(yaw),Math.cos(yaw)),rest,260,true)
   else if(!reduce.matches&&e.type==='pointerup'&&e.timeStamp-time<110&&Math.abs(velocity)>.0006){
    turn(Math.max(-1.38,Math.min(1.38,velocity*144)),pitch,440)
   }else draw()
