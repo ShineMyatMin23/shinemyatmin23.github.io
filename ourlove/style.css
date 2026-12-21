@@ -222,3 +222,9 @@ details .row label{flex:1;min-width:105px}
  #intro,#replay{display:none}
  .zoom .machine{transform:none}
 }
+#access{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+#access input{background:#fffef9;border:1px solid #9c9c7b;min-height:46px}
+#access .primary{background:var(--green);color:ivory;border:0;min-height:47px;font-size:16px}
+#access input:focus-visible{outline:2px solid #578355;outline-offset:1px}
+#switchLogin{display:block;margin:12px auto 0;font:600 14px/1.4 system-ui}
+#pane #feedback{margin:0;font:14px/1.5 system-ui;color:#913d22}

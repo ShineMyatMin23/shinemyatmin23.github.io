@@ -1,3 +1,3 @@
-// Only public values belong here. Never include passwords or private keys.
-export const url=''
-export const key=''
+// Browser-safe project settings. Partner permissions are enforced by the database.
+export const url='https://bfujdlqtssfafoinvnfw.supabase.co'
+export const key='sb_publishable_FTpRFrCPZMR7TDNbVigc7g_WMV2ag-o'

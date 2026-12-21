@@ -1,6 +1,6 @@
 import {play,stopSound} from './art.js?v=2'
 import {apps,icon} from './icons.js?v=2'
-import {api,cloud} from './store.js'
+import {api,cloud} from './store.js?v=4'
 import {photo,dataURL,embed,musicLink} from './media.js'
 import {drawMap} from './world.js?v=2'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
@@ -58,16 +58,48 @@ function login(setup=false,partner=false){
   else boot()
  })
 }
+function cloudLogin(first=false,email=''){
+ const submit=first?'Set password and sign in':'Sign in'
+ show(first?'Set up your account':'Partner sign in',
+  '<p class="fine">'+(first?'Use the one-time code for your own email. You will only need your password next time.':'For the two of you. Your memories stay private until you choose to share them.')+'</p>'+
+  '<form id="access"><label>Email<input name="email" type="email" required autocomplete="username" autocapitalize="none" maxlength="254" value="'+esc(email)+'"></label>'+
+  (first?'<label>Setup code<input name="code" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your one-time code"></label>':'')+
+  '<label>'+(first?'Choose a password':'Password')+'<input name="password" type="password" required minlength="12" maxlength="72" autocomplete="'+(first?'new':'current')+'-password" placeholder="At least 12 characters"></label>'+
+  (first?'<label>Confirm password<input name="confirm" type="password" required autocomplete="new-password"></label>':'')+
+  '<p id="feedback" role="alert" hidden></p><button type="submit" class="btn primary">'+submit+'</button></form>'+
+  '<button class="link" id="switchLogin">'+(first?'Already set up? Sign in':'First time? Set up your account')+'</button>',true)
+ const form=$('#access'),feedback=$('#feedback'),toggle=$('#switchLogin'),submitter=form.querySelector('[type=submit]')
+ toggle.onclick=()=>cloudLogin(!first,form.elements.email.value)
+ formSubmit(async fields=>{
+  feedback.hidden=true
+  try{
+   const data={email:fields.email.trim().toLowerCase(),password:fields.password}
+   if(first){
+    if(fields.password!==fields.confirm)throw Error('The two passwords do not match.')
+    if(new TextEncoder().encode(fields.password).length>72)throw Error('Please choose a shorter password.')
+    data.code=fields.code.replace(/\s/g,'').toLowerCase()
+    if(!/^[a-f0-9]{32}$/.test(data.code))throw Error('Paste all 32 characters of your private setup code.')
+   }
+   toggle.disabled=true;submitter.textContent=first?'Setting up…':'Signing in…'
+   const account=await api(first?'activate':'login',data)
+   if(!win.open||!form.isConnected){await api('logout');return}
+   user=account;boot()
+  }catch(e){
+   feedback.textContent=e.message||'Please try again.'
+   feedback.hidden=false
+  }finally{toggle.disabled=false;submitter.textContent=submit}
+ })
+}
 on('#signin',async()=>{
  if(demo){user={slot:1,count:2};return boot()}
- if(!cloud&&!['localhost','127.0.0.1'].includes(location.hostname)){
-  show('Partner sign in','<p>Partner accounts are still being set up. You can explore our desktop as a guest in the meantime.</p><button class="btn primary" id="enterGuest">Visit as guest</button>',true)
-  on('#enterGuest',()=>{user={slot:0};boot()})
+ if(cloud)return cloudLogin()
+ if(!['localhost','127.0.0.1'].includes(location.hostname)){
+  show('Partner sign in','<p>Please open the main Our Love site to sign in.</p>',true)
   return
  }
  user=await api('status')
  if(user.slot)return boot()
- login(user.count===0&&!cloud)
+ login(user.count===0)
 })
 on('#visit',async()=>{
  await api('logout')
@@ -155,7 +187,7 @@ for(const btn of all('[data-k]'))btn.onclick=run(()=>folder(btn.dataset.k))
 on('#musicBtn',()=>folder('music'))
 const empty={letter:'Write a letter for the next time you miss each other.',note:'Keep the little things you want to remember.',photo:'Choose a favorite moment from your camera roll.',voice:'Leave a message in your own voice.',plans:'Where should we go on our next date?',timeline:'Start with the day you met, then add your first date.',music:'Upload a song or save a link to your playlist.'}
 const names={letter:'letter',note:'note',photo:'photo',voice:'voice memo',plans:'date idea',timeline:'milestone',music:'song'}
-function media(id){return api('media',{id})}
+function media(row){return api('media',{id:row.id,path:row.mediaPath})}
 async function folder(kind){
  if(kind==='game')return game()
  if(kind==='map'&&!user.slot)return show(apps.map,'<div class="empty">'+icon(kind)+'Location pins are private to the two partners.</div>',true)
@@ -181,7 +213,7 @@ async function folder(kind){
  for(const el of all('[data-i]')){
   const r=items[el.dataset.i];el.onclick=()=>open(r)
   const image=el.querySelector('img')
-  if(image)media(r.id).then(src=>{if(el.isConnected)image.src=src}).catch(()=>image.alt='Photo unavailable')
+  if(image)media(r).then(src=>{if(el.isConnected)image.src=src}).catch(()=>image.alt='Photo unavailable')
  }
 }
 async function detail(r,from){
@@ -199,10 +231,10 @@ async function detail(r,from){
  on('#list',()=>folder(from));on('#prev',()=>detail(items[(i-1+items.length)%items.length],from));on('#next',()=>detail(items[(i+1)%items.length],from))
  on('#embed',()=>{$('#embed').outerHTML='<iframe title="Song player" height="240" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="'+esc(player)+'"></iframe>'})
  on('#edit',()=>edit(r.kind,r,from))
- on('#del',async()=>{if(confirm('Delete this memory for both of you?')){await api('delete',{id:r.id});await folder(from)}})
+ on('#del',async()=>{if(confirm('Delete this memory for both of you?')){await api('delete',{id:r.id,updated:r.updated});await folder(from)}})
  const target=$('#pane audio')||$('.picture')
  if(target){
-  const src=await media(r.id)
+  const src=await media(r)
   if(!target.isConnected)return
   target.src=src;target.alt=r.title
   on('#bgmusic',()=>{target.pause();return play(src)})
@@ -277,7 +309,7 @@ function edit(kind,r,from){
    shared:!!fields.shared,milestone:!!fields.milestone,gps:picture&&fields.lat?[Number(fields.lat),Number(fields.lon)]:null,
    updated:r?.updated,hasMedia:!!content||!!r?.hasMedia}
   if(!item.title)throw Error('Please enter a title.')
-  await api('save',{item,media:content})
+  await api('save',{item,media:content,oldPath:r?.mediaPath})
   await folder(from);notify('Memory saved ♥')
  })
 }
