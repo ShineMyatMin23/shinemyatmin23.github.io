@@ -85,7 +85,7 @@ let drag
 const view=document.createElement('img')
 view.fetchPriority='low';view.src='meadow.webp'
 function boot(){
- stage('boot');bootEl.className='';usb.removeAttribute('style');usb.disabled=false;$('.back').disabled=false;$('#progress').innerHTML=''
+ stage('boot');bootEl.className='';bootEl.scrollTop=0;usb.removeAttribute('style');usb.disabled=false;$('.back').disabled=false;$('#progress').innerHTML=''
 }
 usb.onpointerdown=e=>{
  if(usb.disabled)return
@@ -116,13 +116,26 @@ function plug(){
   if(pct===100){
    clearInterval(iv)
    const r=$('.crt').getBoundingClientRect()
-   const props=machine.style
+   const desk=$('#desk')
    const w=window.innerWidth,h=window.innerHeight
-   props.setProperty('--dx',(w/2-r.x-r.width/2)+'px')
-   props.setProperty('--dy',(h/2-r.y-r.height/2)+'px')
-   props.setProperty('--mag',Math.max(w/(r.width||1),h/(r.height||1))*1.14)
+   const enter=()=>{
+    desk.classList.remove('preview');desk.inert=false
+    stage('desk');bootEl.className='';identity()
+   }
+   if(reduced||!r.width||!r.height)return enter()
+   // Start with the actual desktop cropped to the glass, then expand it
+   // to the viewport without changing the wallpaper at the end.
+   const scale=Math.max(r.width/w,r.height/h)
+   const dx=r.x+r.width/2-w/2,dy=r.y+r.height/2-h/2
+   const cutX=Math.max(0,(w-r.width/scale)/2),cutY=Math.max(0,(h-r.height/scale)/2)
+   desk.style.setProperty('--start','translate('+dx+'px,'+dy+'px) scale('+scale+')')
+   desk.style.setProperty('--crop','inset('+cutY+'px '+cutX+'px round '+r.width*.16/scale+'px / '+r.height*.17/scale+'px)')
+   machine.style.setProperty('--dx',-dx+'px')
+   machine.style.setProperty('--dy',-dy+'px')
+   machine.style.setProperty('--mag',Math.max(w/r.width,h/r.height)*1.14)
+   desk.inert=true;desk.hidden=false;desk.classList.add('preview')
    bootEl.classList.add('zoom')
-   setTimeout(()=>{stage('desk');bootEl.className='';identity()},reduced?0:855)
+   setTimeout(enter,890)
   }
  },50)
 }
