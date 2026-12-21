@@ -3,7 +3,7 @@ import {openComputer} from './computer.js?v=9'
 import {apps,icon} from './icons.js?v=9'
 import {api,cloud} from './store.js?v=6'
 import {dataURL,embed,musicLink} from './media.js'
-let book
+let book,storyPosition
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const win=$('#win'),pane=$('#pane'),toast=$('#toast')
 const demo=!!document.querySelector('meta[name=demo]')
@@ -19,7 +19,7 @@ const notify=error=>{
 const run=fn=>async e=>{try{await fn(e)}catch(err){notify(err)}}
 function on(s,fn){const el=$(s);if(el)el.onclick=run(fn)}
 function cleanup(){
- book?.dispose();book=null;win.classList.remove('photo-book')
+ book?.dispose();book=null;win.classList.remove('photo-book','story-book','story-detail')
  clearInterval(gameTimer);screen++
  if(recorder){recorder.onstop=null;recorder.stream.getTracks().forEach(t=>t.stop());recorder=null}
  toast.textContent=''
@@ -108,6 +108,7 @@ on('#visit',async()=>{
  user={slot:0};boot()
 })
 function home(){
+ storyPosition=null
  note.hidden=true;firstMemory=null;note.querySelector('button').textContent='';note.querySelector('button').removeAttribute('title')
  user={slot:0};items=[];stopSound();$('#track').removeAttribute('src');$('#track').load();stage('home')
 }
@@ -164,8 +165,7 @@ function paintKeepsake(){
  const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)
  note.querySelector('span').textContent=messages[day%messages.length]
  const since=firstMemory?.date
- const start=since?new Date(since+'T00:00:00'):null
- const minutes=start&&Math.floor((now-start)/60000)
+ const minutes=since&&(day-Date.parse(since+'T00:00Z')/86400000)*1440+now.getHours()*60+now.getMinutes()
  const output=note.querySelector('button')
  output.textContent=!since?'Set our date':minutes<0?'Our day · '+date(since):
   Math.floor(minutes/1440)+'d '+Math.floor(minutes/60)%24+'h '+minutes%60+'m together'
@@ -189,41 +189,54 @@ document.addEventListener('visibilitychange',()=>{
 setInterval(paintKeepsake,15000)
 on('.keepsake button',()=>{
  if(!user.slot)return
- if(firstMemory)return folder('timeline')
- show('Our first day','<p class="fine">When did you get together? This adds a private milestone to your timeline and starts the counter for both of you.</p>'+
-  '<form><label>Our date<input type="date" name="date" required max="'+today()+'"></label><button class="btn primary" type="submit">Save our date</button></form>',true)
- formSubmit(async fields=>{
-  const item={id:firstDay,kind:'timeline',date:fields.date,title:'Our first day',body:'The day we got together.',shared:false,gps:null,hasMedia:false,milestone:true,link:''}
-  try{await api('save',{item})}finally{await refreshKeepsake()}
-  win.close()
- })
+ return timeline({setup:!firstMemory})
 })
-const empty={letter:'Write a letter for the next time you miss each other.',note:'Keep the little things you want to remember.',voice:'Leave a message in your own voice.',plans:'Where should we go on our next date?',timeline:'Start with the day you met, then add your first date.',music:'Upload a song or save a link to your playlist.'}
-const names={letter:'letter',note:'note',voice:'voice memo',plans:'date idea',timeline:'milestone',music:'song'}
+const empty={letter:'Write a letter for the next time you miss each other.',note:'Keep the little things you want to remember.',voice:'Leave a message in your own voice.',plans:'Where should we go on our next date?',music:'Upload a song or save a link to your playlist.'}
+const names={letter:'letter',note:'note',voice:'voice memo',plans:'date idea',music:'song'}
 function media(row){return api('media',{id:row.id,path:row.mediaPath})}
+async function timeline(position={}){
+ show(apps.timeline,'<p>Opening…</p>')
+ const ticket=screen
+ const {openStory}=await import('./story.js?v=1')
+ if(ticket!==screen||!win.open)return
+ storyPosition=position
+ book=openStory({pane,win,esc,date,today,notify,api,media,partner:!!user.slot,firstDay,position,
+  syncDate:row=>{
+   if(!user.slot||ticket!==screen)return
+   refreshId++
+   firstMemory=row?{date:row.date}:null
+   note.hidden=false;paintKeepsake()
+  },
+  openPhotos:()=>photos('photo'),
+  openMemory:r=>{items=[r];return detail(r,'timeline')}
+ })
+ await book.start()
+}
+function backTo(kind){return kind==='timeline'?timeline(storyPosition):folder(kind)}
 async function photos(kind,selected){
  show(apps[kind],'<p>Opening…</p>')
  const ticket=screen
  const {openBook}=await import('./photo-book.js?v=1')
  if(ticket!==screen||!win.open)return
  book=openBook({pane,win,esc,today,date,notify,api,media,partner:!!user.slot,
-  timeline:run(()=>folder('timeline'))})
+  timeline:run(()=>backTo('timeline'))})
  await book.start(kind,selected)
 }
 async function folder(kind){
  if(kind==='game')return game()
+ if(kind==='timeline')return timeline()
  if(kind==='photo'||kind==='map')return photos(kind)
  show(apps[kind],'<p>Opening…</p>')
  const ticket=screen
  const rows=await api('list')
  if(ticket!==screen)return
- items=rows.filter(r=>r.kind===kind||(kind==='timeline'&&r.milestone))
- items.sort((a,b)=>(kind==='timeline'?1:-1)*a.date.localeCompare(b.date))
+ items=rows.filter(r=>r.kind===kind)
+ items.sort((a,b)=>b.date.localeCompare(a.date))
  const add=user.slot?'<button class="btn primary" id="add">+ Add '+names[kind]+'</button>':'<small>Guest · Read only</small>'
  const music=kind==='music'?'<div class="row"><button id="melody" class="btn">♫ Play music box</button><button id="quiet" class="link">Stop music</button></div>':''
  const cards=items.map((r,i)=>'<button class="entry" data-i="'+i+'">'+'<small>'+date(r.date)+(user.slot?(r.shared?' · Shared':' · Private'):'')+'</small>'+esc(r.title)+'</button>').join('')
  const blank=user.slot?empty[kind]:'No memories have been shared here yet.'
- show(apps[kind],'<div class="row"><small>'+items.length+' '+(items.length===1?'item':'items')+'</small>'+add+'</div>' +music+(cards?'<div class="'+(kind==='timeline'?'road stack':'stack')+'">'+cards+'</div>':'<div class="empty">'+icon(kind)+blank+'</div>'))
+ show(apps[kind],'<div class="row"><small>'+items.length+' '+(items.length===1?'item':'items')+'</small>'+add+'</div>' +music+(cards?'<div class="stack">'+cards+'</div>':'<div class="empty">'+icon(kind)+blank+'</div>'))
  on('#melody',()=>play());on('#quiet',stopSound)
  const open=run(r=>detail(r,kind))
  on('#add',()=>edit(kind,null,kind))
@@ -242,10 +255,24 @@ async function detail(r,from){
  (link?'<a href="'+esc(link.href)+'" target="_blank" rel="noopener noreferrer">Open song ↗</a>':'')+
  (player?'<button class="btn" id="embed">Load player</button>':'')+
  gallery+actions+'</div>')
- on('#list',()=>folder(from));on('#prev',()=>detail(items[(i-1+items.length)%items.length],from));on('#next',()=>detail(items[(i+1)%items.length],from))
+ if(from==='timeline'){
+  win.classList.add('photo-book','story-detail')
+  if(user.slot)$('#del').textContent='Remove from timeline'
+ }
+ on('#list',()=>backTo(from));on('#prev',()=>detail(items[(i-1+items.length)%items.length],from));on('#next',()=>detail(items[(i+1)%items.length],from))
  on('#embed',()=>{$('#embed').outerHTML='<iframe title="Song player" height="240" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="'+esc(player)+'"></iframe>'})
  on('#edit',()=>edit(r.kind,r,from))
- on('#del',async()=>{if(confirm('Delete this memory for both of you?')){await api('delete',{id:r.id,updated:r.updated});if(r.id===firstDay)refreshKeepsake();await folder(from)}})
+ on('#del',async()=>{
+  const ticket=screen
+  if(from==='timeline'){
+   if(!confirm('Remove this from the timeline? The original stays in '+apps[r.kind]+'.'))return
+   await api('save',{item:{...r,milestone:false}})
+  }else{
+   if(!confirm('Delete this memory for both of you?'))return
+   await api('delete',{id:r.id,updated:r.updated})
+  }
+  if(ticket===screen&&win.open)await backTo(from)
+ })
  const target=$('#pane audio')
  if(target){
   const src=await media(r)
@@ -261,12 +288,13 @@ function edit(kind,r,from){
  const check=(name,label,v)=>'<label class="check"><input type="checkbox" name="'+name+'" '+(v?'checked':'')+'>'+label+'</label>'
  const record=kind==='voice'?'<button type="button" class="btn" id="record">● Record a message</button><audio hidden controls></audio>':''
  show((r?'Edit ':'New ')+names[kind],'<form>'+upload+record+(music?'<label>Or paste an HTTPS song link<input type="url" name="link" placeholder="YouTube, Spotify or another link" value="'+esc(r?.link)+'"></label>':'')+
- '<label>Title<input required name="title" maxlength="120" value="'+esc(r?.title)+'" placeholder="'+(kind==='timeline'?'Our first date':'Give this memory a name')+'"></label>'+
- '<label>Date<input required type="date" name="date" '+(r?.id===firstDay?'max="'+today()+'" ':'')+'value="'+esc(r?.date||today())+'"></label>'+
+ '<label>Title<input required name="title" maxlength="120" value="'+esc(r?.title)+'" placeholder="Give this memory a name"></label>'+
+ '<label>Date<input required type="date" name="date" value="'+esc(r?.date||today())+'"></label>'+
  '<label>Message<textarea name="body" maxlength="15000" '+(!audio?'required':'')+'>'+esc(r?.body)+'</textarea></label>' +
- (kind!=='timeline'?check('milestone','Show on our timeline',r?.milestone):'')+(r?.id===firstDay?'<small>This private date sets your desktop counter.</small>':check('shared','Share with all visitors',r?.shared))+
+ check('milestone','Show on our timeline',r?.milestone)+check('shared','Share with all visitors',r?.shared)+
  '<small>Private by default. Sharing makes the text, date and attached file visible to anyone with the link.</small><div class="row"><button class="link" id="cancel" type="button">Cancel</button><button class="btn primary" type="submit">Save memory</button></div></form>')
- on('#cancel',()=>folder(from))
+ if(from==='timeline')win.classList.add('photo-book','story-detail')
+ on('#cancel',()=>backTo(from))
  const f=$('form'),input=$('#file'),info=$('#fileinfo'),save=$('form [type=submit]')
  let content=null
  if(input)input.onchange=run(async()=>{
@@ -312,8 +340,8 @@ function edit(kind,r,from){
    updated:r?.updated,hasMedia:!!content||!!r?.hasMedia}
   if(!item.title)throw Error('Please enter a title.')
   await api('save',{item,media:content,oldPath:r?.mediaPath})
-  if(item.id===firstDay)refreshKeepsake()
-  await folder(from);notify('Memory saved ♥')
+  if(!f.isConnected)return
+  await backTo(from);notify('Memory saved ♥')
  })
 }
 function game(){
