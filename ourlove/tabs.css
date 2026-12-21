@@ -2,6 +2,7 @@
 body[data-scene=desk]{--bar-h:calc(49px + max(7px,env(safe-area-inset-top)));--dock-h:0px;--dock-w:0px}
 [data-scene=desk] header{height:var(--bar-h);z-index:6}
 body.has-tabs header{gap:12px}
+body.has-tabs .tools{flex:none;white-space:nowrap}
 body.has-tabs .desktop-name,body.has-tabs time,body[data-scene=desk] #nowPlaying{display:none}
 #openTabs,#folderTabs,#openTabs button{display:flex;align-items:center}
 #openTabs{gap:8px;min-width:0;position:relative}
@@ -82,6 +83,20 @@ body[data-scene=desk]:not([data-dock=""]) #desk{padding-bottom:calc(16px + var(-
 @media(max-aspect-ratio:1/1){
  body[data-scene=desk]:not([data-dock=""]) #desk .keepsake{position:relative;margin-top:32px;bottom:auto}
 }
+/* Fit nine labels on a laptop. On tablets keep the selected label and
+   use the same folder icons as the desktop for the other tabs. */
+@media(min-width:701px) and (max-width:1500px){
+ body.has-tabs header:has(#folderTabs > :nth-child(5)){
+  gap:6px;padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))
+ }
+ #openTabs:has(#folderTabs > :nth-child(5)),header:has(#folderTabs > :nth-child(5)) .tools{gap:5px}
+ #openTabs:has(#folderTabs > :nth-child(5)) #desktopTab span{display:none}
+ #openTabs:has(#folderTabs > :nth-child(5)) #desktopTab,header:has(#folderTabs > :nth-child(5)) #sound{
+  width:40px;padding:0;gap:0;font-size:0;justify-content:center
+ }
+ #folderTabs:has(> :nth-child(5)){gap:2px}
+ #folderTabs:has(> :nth-child(5)) button{font-size:13px;padding:0 5px;gap:4px}
+}
 @media(max-width:900px){
  #openTabs #desktopTab span{display:none}
  #openTabs #desktopTab{width:42px;padding:0}
@@ -91,6 +106,14 @@ body[data-scene=desk]:not([data-dock=""]) #desk{padding-bottom:calc(16px + var(-
  body.has-tabs header{gap:7px;padding-inline:8px}
  body.has-tabs #full{display:none}
  #folderPicker{position:fixed;top:calc(var(--bar-h) + 4px);left:50%;right:auto;transform:translateX(-50%)}
+}
+@media(min-width:701px) and (max-width:1250px){
+ #folderTabs:has(> :nth-child(6)) button[aria-selected=false]{width:43px;padding:0}
+ #folderTabs:has(> :nth-child(6)) [aria-selected=false] span{display:none}
+}
+@media(min-width:701px) and (max-width:900px){
+ #folderTabs:has(> :nth-child(4)) button[aria-selected=false]{width:41px;padding:0}
+ #folderTabs:has(> :nth-child(4)) [aria-selected=false] span{display:none}
 }
 @media(max-width:700px){
  body.has-tabs .tools{gap:4px}
