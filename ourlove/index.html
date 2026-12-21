@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#30195a">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Our Love • A little world for two</title>
+<link rel="icon" href="heart.svg">
+<link rel="preload" href="flowers.png" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div><div id="petals" aria-hidden="true"></div>
+<header>
+ <div class="lives" aria-hidden="true"><img src="heart.svg" alt=""><img src="heart.svg" alt=""><img src="heart.svg" alt=""></div>
+ <div class="tools">
+ <button id="sound" class="glass" aria-pressed="false"></button>
+ <button id="full" class="glass" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20"><path d="M2 8V2H8 M12 2H18V8 M2 12V18H8 M12 18H18V12"/></svg></button>
+ </div>
+</header>
+<main id="home">
+ <h1 aria-label="Our Love"></h1>
+ <div class="garden"><img id="bouquet" alt="A bouquet of pink lilies and roses tied with a red ribbon" src="flowers.png"><canvas id="bloom"></canvas></div>
+ <div class="actions">
+ <button class="pixel pink" id="signin"><img src="heart.svg" alt="">Sign in<span>▸</span></button>
+ <button class="pixel" id="visit"><svg viewBox="0 0 20 20"><path d="M7 2h6v7H7zM3 18v-4h2v-2h10v2h2v4Z"/></svg>Visit as guest<span>▸</span></button>
+ </div>
+ <button id="replay" class="textbtn"><svg viewBox="0 0 20 20"><path d="M4 9a7 7 0 1 1 1 6M4 3v6h6"/></svg>Replay intro</button>
+</main>
+<main id="boot" hidden>
+ <button class="glass back">‹ Back</button>
+ <h2>Plug in our memories</h2>
+ <div class="machine"><img alt="Pink retro monitor" src="computer.png" draggable="false"><div class="crt"><div id="progress"></div></div>
+ <button aria-label="Plug in memory stick" id="usb"><i></i><b><img src="heart.svg" alt=""></b></button></div>
+ <p id="hint">Drag the USB into the computer or tap it</p>
+</main>
+<main id="desk" hidden>
+ <div class="icons"></div>
+ <footer><button id="homeBtn"><img src="heart.svg" alt=""> Home</button><span id="identity"></span><button id="musicBtn">♫ Music</button><time></time></footer>
+</main>
+<dialog id="win"><div class="bar"><strong></strong><button id="close" aria-label="Close">×</button></div><div id="pane"></div></dialog>
+<div id="toast" role="status"></div>
+<audio id="track" loop></audio>
+<script type="module" src="main.js"></script>
+</body></html>
