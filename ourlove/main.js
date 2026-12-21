@@ -1,5 +1,6 @@
-import {play,stopSound} from './art.js?v=8'
-import {apps,icon} from './icons.js?v=2'
+import {play,stopSound} from './art.js?v=9'
+import {openComputer} from './computer.js?v=9'
+import {apps,icon} from './icons.js?v=9'
 import {api,cloud} from './store.js?v=4'
 import {photo,dataURL,embed,musicLink} from './media.js'
 import {drawMap} from './world.js?v=2'
@@ -106,70 +107,20 @@ on('#visit',async()=>{
  user={slot:0};boot()
 })
 function home(){
+ note.hidden=true;firstMemory=null;note.querySelector('button').textContent='';note.querySelector('button').removeAttribute('title')
  user={slot:0};items=[];stopSound();$('#track').removeAttribute('src');$('#track').load();stage('home')
 }
 async function leave(){
  await api('logout');home()
 }
 on('.back',leave);on('#homeBtn',leave)
-const usb=$('#usb'),machine=$('.machine'),bootEl=$('#boot')
-let drag
-const view=document.createElement('img')
-view.fetchPriority='low';view.src='meadow.webp'
 function boot(){
- stage('boot');bootEl.className='';bootEl.scrollTop=0;usb.removeAttribute('style');usb.disabled=false;$('.back').disabled=false;$('#progress').innerHTML=''
-}
-usb.onpointerdown=e=>{
- if(usb.disabled)return
- usb.setPointerCapture(e.pointerId)
- drag={x:e.clientX,y:e.clientY,l:usb.offsetLeft,t:usb.offsetTop}
-}
-usb.onpointermove=e=>{
- if(!drag)return
- usb.style.left=drag.l+e.clientX-drag.x+'px';usb.style.top=drag.t+e.clientY-drag.y+'px'
-}
-usb.onpointercancel=()=>{drag=null;usb.removeAttribute('style')}
-usb.onpointerup=e=>{
- if(!drag)return
- const r=machine.getBoundingClientRect(),d=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)
- drag=null
- if(d<9||(e.clientX>=r.left-25&&e.clientX<=r.right+25&&e.clientY>=r.top&&e.clientY<=r.bottom+20))plug()
- else usb.removeAttribute('style')
-}
-usb.onclick=e=>{if(e.detail===0)plug()}
-function plug(){
- if(usb.disabled)return
- usb.disabled=true;$('.back').disabled=true;bootEl.className='loading'
- const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
- const start=performance.now()
- const iv=setInterval(()=>{
-  const pct=Math.min(100,Math.floor((performance.now()-start)/(reduced?3:14)))
-  $('#progress').innerHTML='Loading memories…<i style="--pct:'+pct+'%"></i>'+pct+'%'
-  if(pct===100){
-   clearInterval(iv)
-   const r=$('.crt').getBoundingClientRect()
-   const desk=$('#desk')
-   const w=window.innerWidth,h=window.innerHeight
-   const enter=()=>{
-    desk.classList.remove('preview');desk.inert=false
-    stage('desk');bootEl.className='';identity()
-   }
-   if(reduced||!r.width||!r.height)return enter()
-   // Start with the actual desktop cropped to the glass, then expand it
-   // to the viewport without changing the wallpaper at the end.
-   const scale=Math.max(r.width/w,r.height/h)
-   const dx=r.x+r.width/2-w/2,dy=r.y+r.height/2-h/2
-   const cutX=Math.max(0,(w-r.width/scale)/2),cutY=Math.max(0,(h-r.height/scale)/2)
-   desk.style.setProperty('--start','translate('+dx+'px,'+dy+'px) scale('+scale+')')
-   desk.style.setProperty('--crop','inset('+cutY+'px '+cutX+'px round '+r.width*.16/scale+'px / '+r.height*.17/scale+'px)')
-   machine.style.setProperty('--dx',-dx+'px')
-   machine.style.setProperty('--dy',-dy+'px')
-   machine.style.setProperty('--mag',Math.max(w/r.width,h/r.height)*1.14)
-   desk.inert=true;desk.hidden=false;desk.classList.add('preview')
-   bootEl.classList.add('zoom')
-   setTimeout(enter,890)
-  }
- },50)
+ stage('boot')
+ openComputer(!!user.slot,()=>{
+  identity()
+  stage('desk')
+  refreshKeepsake()
+ })
 }
 function identity(){
  const id=$('#identity')
@@ -184,7 +135,66 @@ function clock(){$('time').textContent=new Date().toLocaleTimeString([],{hour:'2
 clock();setInterval(clock,20000)
 $('.icons').innerHTML=Object.keys(apps).map(k=>'<button data-k="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
 for(const btn of all('[data-k]'))btn.onclick=run(()=>folder(btn.dataset.k))
-on('#musicBtn',()=>folder('music'))
+
+// One private Timeline milestone drives the optional counter on both partners' devices.
+// Its fixed ID lets the existing version check protect concurrent edits.
+const firstDay='15ab2474-8d35-4112-9c26-2565a63af913'
+const note=$('.keepsake')
+const messages=[
+ 'I still get excited when your name lights up my phone.',
+ 'I love the way you make an ordinary day feel special.',
+ 'If I could be anywhere right now, I’d be next to you.',
+ 'Keep a little of today for us.',
+ 'My favorite sound is you laughing.',
+ 'I’d pick you in every lifetime.',
+ 'One day we’ll look back at all these little moments.',
+ 'I want a hundred more slow mornings with you.',
+ 'You’re the first person I want to tell.',
+ 'Here’s a tiny kiss for the next time you miss me.',
+ 'My favorite plans are the ones with you.',
+ 'There’s a place for you in every daydream of mine.',
+ 'I love you on the quiet days, too.',
+ 'I can’t wait for our next hello.'
+]
+let firstMemory=null
+function paintKeepsake(){
+ if(!user.slot||note.hidden)return
+ const now=new Date()
+ const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)
+ note.querySelector('span').textContent=messages[day%messages.length]
+ const since=firstMemory?.date
+ const start=since?new Date(since+'T00:00:00'):null
+ const minutes=start&&Math.floor((now-start)/60000)
+ const output=note.querySelector('button')
+ output.textContent=!since?'Set our date':minutes<0?'Our day · '+date(since):
+  Math.floor(minutes/1440)+'d '+Math.floor(minutes/60)%24+'h '+minutes%60+'m together'
+ output.title=since?'Together since '+date(since)+' · Open timeline':'Set the day we got together'
+}
+async function refreshKeepsake(){
+ const partner=user
+ note.hidden=true
+ firstMemory=null
+ if(!partner.slot)return
+ try{
+  const rows=await api('list')
+  if(user!==partner||$('#desk').hidden)return
+  firstMemory=rows.find(r=>r.id===firstDay&&r.kind==='timeline')
+  note.hidden=false
+  paintKeepsake()
+ }catch{/* A network interruption must not prevent the desktop opening. */}
+}
+setInterval(paintKeepsake,15000)
+on('.keepsake button',()=>{
+ if(!user.slot)return
+ if(firstMemory)return folder('timeline')
+ show('Our first day','<p class="fine">When did you get together? This adds a private milestone to your timeline and starts the counter for both of you.</p>'+
+  '<form><label>Our date<input type="date" name="date" required max="'+today()+'"></label><button class="btn primary" type="submit">Save our date</button></form>',true)
+ formSubmit(async fields=>{
+  const item={id:firstDay,kind:'timeline',date:fields.date,title:'Our first day',body:'The day we got together.',shared:false,gps:null,hasMedia:false,milestone:true,link:''}
+  try{await api('save',{item})}finally{await refreshKeepsake()}
+  win.close()
+ })
+})
 const empty={letter:'Write a letter for the next time you miss each other.',note:'Keep the little things you want to remember.',photo:'Choose a favorite moment from your camera roll.',voice:'Leave a message in your own voice.',plans:'Where should we go on our next date?',timeline:'Start with the day you met, then add your first date.',music:'Upload a song or save a link to your playlist.'}
 const names={letter:'letter',note:'note',photo:'photo',voice:'voice memo',plans:'date idea',timeline:'milestone',music:'song'}
 function media(row){return api('media',{id:row.id,path:row.mediaPath})}
@@ -231,7 +241,7 @@ async function detail(r,from){
  on('#list',()=>folder(from));on('#prev',()=>detail(items[(i-1+items.length)%items.length],from));on('#next',()=>detail(items[(i+1)%items.length],from))
  on('#embed',()=>{$('#embed').outerHTML='<iframe title="Song player" height="240" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" src="'+esc(player)+'"></iframe>'})
  on('#edit',()=>edit(r.kind,r,from))
- on('#del',async()=>{if(confirm('Delete this memory for both of you?')){await api('delete',{id:r.id,updated:r.updated});await folder(from)}})
+ on('#del',async()=>{if(confirm('Delete this memory for both of you?')){await api('delete',{id:r.id,updated:r.updated});if(r.id===firstDay)refreshKeepsake();await folder(from)}})
  const target=$('#pane audio')||$('.picture')
  if(target){
   const src=await media(r)
@@ -249,9 +259,9 @@ function edit(kind,r,from){
  const record=kind==='voice'?'<button type="button" class="btn" id="record">● Record a message</button><audio hidden controls></audio>':''
  show((r?'Edit ':'New ')+names[kind],'<form>'+upload+record+(music?'<label>Or paste an HTTPS song link<input type="url" name="link" placeholder="YouTube, Spotify or another link" value="'+esc(r?.link)+'"></label>':'')+
  '<label>Title<input required name="title" maxlength="120" value="'+esc(r?.title)+'" placeholder="'+(kind==='timeline'?'Our first date':'Give this memory a name')+'"></label>'+
- '<label>Date<input required type="date" name="date" value="'+esc(r?.date||today())+'"></label>'+
+ '<label>Date<input required type="date" name="date" '+(r?.id===firstDay?'max="'+today()+'" ':'')+'value="'+esc(r?.date||today())+'"></label>'+
  '<label>'+(picture?'Caption':'Message')+'<textarea name="body" maxlength="15000" '+(!audio&&!picture?'required':'')+'>'+esc(r?.body)+'</textarea></label>'+location+
- (kind!=='timeline'?check('milestone','Show on our timeline',r?.milestone):'')+check('shared','Share with all visitors',r?.shared)+
+ (kind!=='timeline'?check('milestone','Show on our timeline',r?.milestone):'')+(r?.id===firstDay?'<small>This private date sets your desktop counter.</small>':check('shared','Share with all visitors',r?.shared))+
  '<small>Private by default. Sharing makes the text, date and attached file visible to anyone with the link.</small><div class="row"><button class="link" id="cancel" type="button">Cancel</button><button class="btn primary" type="submit">Save memory</button></div></form>')
  on('#cancel',()=>folder(from))
  const f=$('form'),input=$('#file'),info=$('#fileinfo'),save=$('form [type=submit]')
@@ -310,6 +320,7 @@ function edit(kind,r,from){
    updated:r?.updated,hasMedia:!!content||!!r?.hasMedia}
   if(!item.title)throw Error('Please enter a title.')
   await api('save',{item,media:content,oldPath:r?.mediaPath})
+  if(item.id===firstDay)refreshKeepsake()
   await folder(from);notify('Memory saved ♥')
  })
 }

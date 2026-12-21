@@ -139,3 +139,25 @@ export async function play(src){
  active=true;display()
 }
 display();sound.onclick=()=>active?stopSound():play()
+
+// Two short, damped taps as the metal plug seats and the latch catches.
+export function usbClick(){
+ if(!active||!window.AudioContext)return
+ try{
+  const context=ac||new AudioContext()
+  if(!ac)ac=context
+  if(context.state==='suspended')context.resume().catch(()=>{})
+  for(const [delay,hz,level] of [[0,440,.062],[.036,820,.046],[.036,1920,.019]]){
+   const tone=context.createOscillator(),volume=context.createGain()
+   const at=context.currentTime+delay
+   tone.type='triangle'
+   tone.frequency.setValueAtTime(hz,at)
+   tone.frequency.exponentialRampToValueAtTime(hz*.39,at+.026)
+   volume.gain.setValueAtTime(0,at)
+   volume.gain.linearRampToValueAtTime(level,at+.001)
+   volume.gain.exponentialRampToValueAtTime(.0001,at+.05)
+   tone.connect(volume).connect(context.destination)
+   tone.start(at);tone.stop(at+.055)
+  }
+ }catch{/* A disabled audio device should never block entry. */}
+}
