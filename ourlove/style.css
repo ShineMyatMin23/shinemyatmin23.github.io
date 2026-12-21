@@ -27,8 +27,8 @@ main{min-height:100svh;min-height:100dvh;display:flex;align-items:center;justify
 .heading p:after{transform:scaleX(-1)}
 h1{margin:0;font:400 min(13svh,18vw,135px)/.98 Georgia,'Times New Roman',serif;letter-spacing:-.06em;color:#394e33}
 h1 em{letter-spacing:-.065em;font-weight:400}
-.garden{position:relative;width:min(48svh,79vw,565px);aspect-ratio:1;isolation:isolate}
-.garden img{display:block;height:100%;width:100%;object-fit:contain;filter:drop-shadow(2px 8px 6px #77582229);user-select:none}
+#home>.garden{position:relative;width:min(48svh,79vw,565px);aspect-ratio:1;isolation:isolate}
+#home>.garden img{display:block;height:100%;width:100%;object-fit:contain;filter:drop-shadow(2px 8px 6px #77582229);user-select:none}
 .butterfly{position:absolute;width:19%;left:86%;top:-2%;perspective:200px;transform:rotate(25deg);animation:land 2.4s cubic-bezier(.19,.53,.31,1) both}
 .butterfly svg{width:100%;height:auto;stroke:none;overflow:visible;filter:drop-shadow(1px 3px 2px #443e3030)}
 .butterfly use{transform-origin:0 0;animation:wingbeat 3.7s infinite ease-in-out}
@@ -128,7 +128,7 @@ details .row label{flex:1;min-width:105px}
  #home{gap:3.2svh;padding-top:max(70px,env(safe-area-inset-top))}
 
  .heading p{letter-spacing:.23em;gap:9px}
- .garden{width:min(72vw,37svh)}
+ #home>.garden{width:min(72vw,37svh)}
  .actions{flex-direction:column;gap:12px;margin-top:.4svh}
  .choice{font-size:16px;width:min(71vw,300px);min-height:clamp(46px,6svh,58px)}
  #pane{padding:16px}
@@ -136,7 +136,7 @@ details .row label{flex:1;min-width:105px}
 @media(max-width:480px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:595px) and (orientation:landscape){
  #home{display:grid;grid-template-columns:36vw 40vw;grid-template-rows:auto auto auto;align-content:center;gap:12px 4vw;padding-block:58px 16px}
- .garden{grid-area:1/1/4;width:min(33vw,61svh);justify-self:center}
+ #home>.garden{grid-area:1/1/4;width:min(33vw,61svh);justify-self:center}
  .heading p{font-size:9px;letter-spacing:.15em;gap:6px}
  .actions{flex-direction:column;gap:9px}
  .choice{min-height:40px;font-size:14px;width:min(100%,220px)}
