@@ -1,63 +1,105 @@
 const $=s=>document.querySelector(s)
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
-const letter={
- O:['001111100','011111110','111000111','110000011','110000011','110000011','110000011','110000011','111000111','011111110','001111100'],
- u:['1100011','1100011','1100011','1100011','1100011','1100111','1111111','0111011'],
- r:['110111','111111','111001','110000','110000','110000','110000','110000'],
- L:['11000000','11000000','11000000','11000000','11000000','11000000','11000000','11000000','11000000','11111111','11111111'],
- o:['0111110','1111111','1100011','1100011','1100011','1100011','1111111','0111110'],
- v:['1100011','1100011','1100011','1100011','1100011','0110110','0111110','0011100'],
- e:['0111110','1111111','1100011','1111111','1111111','1100000','1111110','0111111']
-}
-let path='',x=1
-for(const c of 'Our Love'){
- if(c===' '){x+=4;continue}
- const rows=letter[c]
- rows.forEach((row,i)=>[...row].forEach((v,j)=>{if(v==='1')path+='M'+(x+j)+' '+(12-rows.length+i)+'h1v1h-1Z'}))
- x+=rows[0].length+1
-}
-$('h1').innerHTML='<svg aria-hidden="true" viewBox="0 0 '+x+' 15"><path fill="#47214f" stroke="#47214f" stroke-width="1.5" transform="translate(0 1)" d="'+path+'"/><path stroke="#47214f" stroke-width="1.5" d="'+path+'"/><path fill="#ff92a9" transform="translate(0 1)" d="'+path+'"/><path fill="#fff3d8" d="'+path+'"/></svg>'
-for(let i=0;i<36;i++){
- const p=document.createElement('i'),star=i>16
- p.className=star?'star':'petal'
- p.style.cssText='left:'+Math.random()*99+'%;top:'+(star?Math.random()*96:-5)+'%;animation-duration:'+(star?2+Math.random()*3:11+Math.random()*12)+'s;animation-delay:-'+Math.random()*20+'s;scale:'+(0.45+Math.random()*.8)
- $('#petals').append(p)
-}
-for(const [l,t,s] of [[3,25,1],[-3,60,.65],[95,48,1.25],[103,20,.54],[14,80,.62],[75,84,.82],[86,9,.55]]){
- const a=document.createElement('i');a.className='star';a.style.cssText='left:'+l+'%;top:'+t+'%;scale:'+s+';animation-delay:-'+l/11+'s';$('.garden').append(a)
-}
-let last
-export async function bloom(){
- const img=$('#bouquet'), cv=$('#bloom'), home=$('#home')
- cancelAnimationFrame(last)
- if(reduce.matches) return
- home.classList.add('revealing')
- try{await img.decode()}catch{home.classList.remove('revealing');return}
- const ctx=cv.getContext('2d'),n=112
- cv.width=cv.height=n
- ctx.drawImage(img,0,0,n,n)
- const px=ctx.getImageData(0,0,n,n).data, parts=[]
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const i=(y*n+x)*4
-  if(px[i+3]>75)parts.push([x,y,(n-y)/n*.62+Math.random()*.2,'rgb('+px.slice(i,i+3).join(',')+')'])
- }
- const start=performance.now()
- function tick(now){
-  const t=(now-start)/2100
-  ctx.clearRect(0,0,n,n)
-  for(const [x,y,d,color] of parts){
-   const r=Math.max(0,(d-t)*5)
-   if(r>1)continue
-   ctx.fillStyle=r>.22?'#ffedb0':color
-   ctx.fillRect(x,Math.floor(y*(1-r*r)),1,r>.1?2:1)
+const intro=$('#intro'), home=$('#home'), cv=$('#bloom')
+const sheet=document.createElement('img')
+let frame,sequence=0
+const clamp=n=>Math.min(1,Math.max(0,n))
+const ease=x=>x*x*(3-2*x)
+const rand=Math.random
+// Each blossom has its own launch time, depth, spin and trajectory.
+// A staggered field in the camera plane guarantees coverage in portrait too.
+function arrange(w,h){
+ const step=Math.max(Math.sqrt(w*h/78),Math.max(w,h)/16)
+ const flowers=[]
+ const nx=Math.ceil(w/step),ny=Math.ceil(h/step)
+ for(let row=0;row<=ny;row++){
+  for(let col=0;col<=nx;col++){
+   const x=(col-nx/2+(row%2)*.44+rand()*.22-.32)*step
+   const y=(row-ny/2+rand()*.24-.12)*step
+   const distance=Math.hypot(x,y)/Math.hypot(w/2,h/2)
+   const z=rand()
+   const type=Math.floor(rand()*9)
+   flowers.push({x,y,z,type,side:step*(1.56+z*.68),phase:rand()*6.28,
+    drift:(rand()-.5)*.7,turn:(rand()-.5)*2.5,
+    delay:.08+rand()*.35+distance*.14,departure:distance*.52+rand()*.24})
   }
-  if(t<.86&&!home.hidden)last=requestAnimationFrame(tick)
-  else home.classList.remove('revealing')
  }
- tick(start)
+ return flowers.sort((a,b)=>a.z-b.z)
 }
-bloom()
+function finish(){
+ sequence++
+ if(frame)cancelAnimationFrame(frame)
+ const focused=intro.contains(document.activeElement)
+ intro.hidden=true
+ home.classList.remove('opening','unfold','uncover')
+ $('.actions').inert=false
+ $('#replay').disabled=false
+ cv.width=cv.height=1
+ if(focused)$('#signin').focus({preventScroll:true})
+}
+export async function bloom(){
+ if(reduce.matches){finish();return}
+ const seq=++sequence
+ if(frame)cancelAnimationFrame(frame)
+ home.classList.add('opening')
+ intro.hidden=false
+ $('.actions').inert=true
+ $('#replay').disabled=true
+ if(!sheet.src)sheet.src='florets.webp'
+ const start=performance.now()
+ // Unseal the letter as soon as the page appears, even on a slow connection.
+ home.classList.add('unfold')
+ let timeout
+ try{
+  await Promise.race([Promise.all([sheet.decode(),$('#bouquet').decode()]),
+   new Promise((_,reject)=>{timeout=setTimeout(reject,4500)})])
+ }catch{if(sequence===seq)finish();return}
+ finally{clearTimeout(timeout)}
+ if(seq!==sequence)return
+ const ctx=cv.getContext('2d')
+ if(!ctx){finish();return}
+ const w=intro.clientWidth,h=intro.clientHeight
+ const ratio=Math.min(window.devicePixelRatio||1,1.6,1800/Math.max(w,h))
+ cv.width=Math.round(w*ratio);cv.height=Math.round(h*ratio)
+ const flowers=arrange(w,h)
+ const sw=sheet.naturalWidth/3,sh=sheet.naturalHeight/3
+ const launch=Math.max(start+930,performance.now()+50)
+ function tick(now){
+  if(seq!==sequence)return
+  if(reduce.matches||home.hidden){finish();return}
+  const t=(now-launch)/1000
+  if(t>=3.14){finish();return}
+  if(t>=1.42)home.classList.add('uncover')
+  if(t>0){
+   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height)
+   for(const f of flowers){
+    const lift=clamp((t-f.delay)/1.06)
+    if(!lift)continue
+    const rush=clamp((t-1.54-f.departure)/.76)
+    const reach=1-Math.pow(1-lift,2.3)
+    const depth=1/(1-.8*rush*rush)
+    const angle=f.phase+f.turn*(reach+(.12+t*.08)+rush*.46)
+    const d=f.side*(.05+.95*ease(lift))*depth
+    const arc=Math.sin(lift*Math.PI)
+    const x=w/2+(f.x*reach+arc*f.drift*w*.38+Math.sin(angle)*d*.03)*depth
+    const y=h/2+(f.y*reach-h*.22*arc+f.side*(.08*Math.cos(angle)+.2*rush*rush))*depth
+    if(rush===1||x< -d||x>w+d||y< -d||y>h+d)continue
+    const a=Math.cos(angle)*ratio,b=Math.sin(angle)*ratio
+    ctx.setTransform(a,b,-b,a,x*ratio,y*ratio)
+    ctx.globalAlpha=clamp(lift*6)*(1-ease(clamp((rush-.48)/.52)))
+    ctx.drawImage(sheet,(f.type%3)*sw+1,Math.floor(f.type/3)*sh+1,sw-2,sh-2,-d/2,-d/2,d,d)
+   }
+  }
+  frame=requestAnimationFrame(tick)
+ }
+ frame=requestAnimationFrame(tick)
+}
+$('#skip').onclick=finish
 $('#replay').onclick=bloom
+intro.onclick=e=>{if(e.target===cv)finish()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!intro.hidden)finish()})
+bloom()
+
 $('#full').onclick=async()=>{
  try{
  if(document.fullscreenElement)await document.exitFullscreen()

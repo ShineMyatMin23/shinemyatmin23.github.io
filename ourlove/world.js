@@ -23,11 +23,11 @@ export function drawMap(canvas,items,open){
   c.strokeStyle='#ffffff60';c.beginPath()
   for(let i=-180;i<=180;i+=30){c.moveTo(px(i),0);c.lineTo(px(i),h);c.moveTo(0,py(i));c.lineTo(w,py(i))}
   c.stroke()
-  c.fillStyle='#fff3cd';c.strokeStyle='#b299aa'
+  c.fillStyle='#fff3cd';c.strokeStyle='#908e67'
   for(const l of land){c.beginPath();for(let i=0;i<l.length;i+=2)c.lineTo(px(l[i]),py(l[i+1]));c.closePath();c.fill();c.stroke()}
   markers=items.map(r=>{
    const [lat,lon]=r.gps,x=px(lon),y=py(lat)
-   c.fillStyle='#ad245e';c.font='bold 26px Georgia';c.textAlign='center'
+   c.fillStyle='#b34e23';c.font='bold 26px Georgia';c.textAlign='center'
    c.strokeStyle='#fff';c.lineWidth=4;c.strokeText('♥',x,y);c.fillText('♥',x,y)
    return {x,y,r}
   })

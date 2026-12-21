@@ -1,8 +1,8 @@
-import {play,stopSound} from './art.js'
-import {apps,icon} from './icons.js'
+import {play,stopSound} from './art.js?v=2'
+import {apps,icon} from './icons.js?v=2'
 import {api,cloud} from './store.js'
 import {photo,dataURL,embed,musicLink} from './media.js'
-import {drawMap} from './world.js'
+import {drawMap} from './world.js?v=2'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const win=$('#win'),pane=$('#pane'),toast=$('#toast')
 const demo=!!document.querySelector('meta[name=demo]')
@@ -34,6 +34,7 @@ win.onclose=()=>{if(!win.open){cleanup();document.body.append(toast);pane.replac
 $('#close').onclick=()=>win.close()
 function stage(id){
  if(win.open)win.close()
+ document.body.dataset.scene=id
  for(const main of all('main'))main.hidden=main.id!==id
  window.scrollTo(0,0)
 }
@@ -81,6 +82,8 @@ async function leave(){
 on('.back',leave);on('#homeBtn',leave)
 const usb=$('#usb'),machine=$('.machine'),bootEl=$('#boot')
 let drag
+const view=document.createElement('img')
+view.fetchPriority='low';view.src='meadow.webp'
 function boot(){
  stage('boot');bootEl.className='';usb.removeAttribute('style');usb.disabled=false;$('.back').disabled=false;$('#progress').innerHTML=''
 }
@@ -105,13 +108,21 @@ usb.onclick=e=>{if(e.detail===0)plug()}
 function plug(){
  if(usb.disabled)return
  usb.disabled=true;$('.back').disabled=true;bootEl.className='loading'
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
  const start=performance.now()
  const iv=setInterval(()=>{
-  const pct=Math.min(100,Math.floor((performance.now()-start)/13))
+  const pct=Math.min(100,Math.floor((performance.now()-start)/(reduced?3:14)))
   $('#progress').innerHTML='Loading memories…<i style="--pct:'+pct+'%"></i>'+pct+'%'
   if(pct===100){
-   clearInterval(iv);bootEl.classList.add('zoom')
-   setTimeout(()=>{stage('desk');bootEl.className='';identity()},720)
+   clearInterval(iv)
+   const r=$('.crt').getBoundingClientRect()
+   const props=machine.style
+   const w=window.innerWidth,h=window.innerHeight
+   props.setProperty('--dx',(w/2-r.x-r.width/2)+'px')
+   props.setProperty('--dy',(h/2-r.y-r.height/2)+'px')
+   props.setProperty('--mag',Math.max(w/(r.width||1),h/(r.height||1))*1.14)
+   bootEl.classList.add('zoom')
+   setTimeout(()=>{stage('desk');bootEl.className='';identity()},reduced?0:855)
   }
  },50)
 }

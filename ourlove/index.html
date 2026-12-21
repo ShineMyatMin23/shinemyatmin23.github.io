@@ -3,45 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#30195a">
+<meta name="theme-color" content="#fff6e4">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <title>Our Love • A little world for two</title>
-<link rel="icon" href="heart.svg">
-<link rel="preload" href="flowers.png" as="image">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="heart.svg?v=2">
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="preload" href="florets.webp" as="image" media="(prefers-reduced-motion: no-preference)">
+<link rel="preload" href="posy.webp" as="image">
 </head>
-<body>
-<div id="sky" aria-hidden="true"></div><div id="petals" aria-hidden="true"></div>
+<body data-scene="home">
 <header>
- <div class="lives" aria-hidden="true"><img src="heart.svg" alt=""><img src="heart.svg" alt=""><img src="heart.svg" alt=""></div>
+ <div class="lives" aria-hidden="true"><img src="heart.svg?v=2" alt=""><img src="heart.svg?v=2" alt=""><img src="heart.svg?v=2" alt=""></div>
  <div class="tools">
  <button id="sound" class="glass" aria-pressed="false"></button>
  <button id="full" class="glass" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20"><path d="M2 8V2H8 M12 2H18V8 M2 12V18H8 M12 18H18V12"/></svg></button>
  </div>
 </header>
-<main id="home">
- <h1 aria-label="Our Love"></h1>
- <div class="garden"><img id="bouquet" alt="A bouquet of pink lilies and roses tied with a red ribbon" src="flowers.png"><canvas id="bloom"></canvas></div>
+<main id="home" class="opening">
+ <div class="heading">
+  <p>A little world for two</p>
+  <h1>Our <em>Love</em></h1>
+ </div>
+ <div class="garden">
+  <img id="bouquet" alt="Ivory lilies, golden roses and forget-me-nots tied with a sage ribbon" src="posy.webp" fetchpriority="high" draggable="false">
+  <div class="butterfly" aria-hidden="true">
+   <svg viewBox="-43 -40 86 80">
+    <defs>
+     <radialGradient id="blue" cx=".25" cy=".58" r=".72"><stop stop-color="#f1eabf"/><stop offset=".33" stop-color="#a5c6dd"/><stop offset=".78" stop-color="#6b91be"/><stop offset=".94" stop-color="#36577f"/><stop offset="1" stop-color="#293f57"/></radialGradient>
+     <g id="wing" fill="url(#blue)" stroke="#3c5067" stroke-width="1.1">
+       <path d="M0 3Q29 -9 29 9Q32 15 27 17Q28 24 23 23Q20 31 14 27Q8 32 5 22Z"/>
+       <path d="M0 6Q1 -14 24 -27Q47 -40 38 -17C32 1 24 8 0 6Z"/>
+       <path d="M1 5Q14 -1 34 -15M1 5Q16 4 38 -23M1 5Q12 -10 33 -28M1 5Q12 10 24 20M1 5Q5 16 13 24" fill="none" opacity=".48"/>
+       <path d="M37 -26l-3 2M35 -19l-2 2M32 -13l-2 2M29 -7l-2 2M24 17l-2 2M18 21l-2 1M11 21l-1 1" stroke="#fffce1" stroke-width="2.4"/>
+     </g>
+    </defs>
+    <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+    <path d="M0 14V-9M0 -7q-1 -10 -7 -12M0 -7q1 -10 7 -12" stroke="#473b29" stroke-width="1.5"/><ellipse cy="1" rx="2.1" ry="10" fill="#423829"/>
+   </svg>
+  </div>
+ </div>
  <div class="actions">
- <button class="pixel pink" id="signin"><img src="heart.svg" alt="">Sign in<span>▸</span></button>
- <button class="pixel" id="visit"><svg viewBox="0 0 20 20"><path d="M7 2h6v7H7zM3 18v-4h2v-2h10v2h2v4Z"/></svg>Visit as guest<span>▸</span></button>
+  <button class="choice" id="signin"><svg viewBox="0 0 24 24"><path d="M12 21C9 18 2 14 2 8a5.3 5.3 0 0 1 10-2 5.3 5.3 0 0 1 10 2c0 6-7 10-10 13Z"/></svg>Partner sign in</button>
+  <button class="choice" id="visit"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>Visit as guest</button>
  </div>
  <button id="replay" class="textbtn"><svg viewBox="0 0 20 20"><path d="M4 9a7 7 0 1 1 1 6M4 3v6h6"/></svg>Replay intro</button>
+ <section id="intro" aria-label="Opening a letter">
+  <div class="envelope" aria-hidden="true">
+   <div class="flap"></div>
+   <div class="card">For us<svg viewBox="0 0 82 30"><path d="M41 28Q36 10 16 7M41 28Q45 15 61 14M41 28Q44 13 38 3"/><path fill="currentColor" d="M29 12q-10 -13 -19 -6Q17 12 29 12M36 18Q24 10 19 16Q23 20 36 18M47 19Q53 8 67 13Q57 19 47 19M41 13Q34 10 37 0Q44 6 41 13"/></svg></div>
+   <div class="fold"></div><div class="seal">♥</div>
+  </div>
+  <canvas id="bloom" aria-hidden="true"></canvas>
+  <button id="skip" class="textbtn">Skip intro <svg viewBox="0 0 20 20"><path d="M3 10h14M11 4l6 6-6 6"/></svg></button>
+ </section>
 </main>
 <main id="boot" hidden>
  <button class="glass back">‹ Back</button>
  <h2>Plug in our memories</h2>
- <div class="machine"><img alt="Pink retro monitor" src="computer.png" draggable="false"><div class="crt"><div id="progress"></div></div>
- <button aria-label="Plug in memory stick" id="usb"><i></i><b><img src="heart.svg" alt=""></b></button></div>
- <p id="hint">Drag the USB into the computer or tap it</p>
+ <div class="machine">
+  <img alt="Ivory retro computer with a daisy and a heart button" src="ivory.webp" draggable="false" fetchpriority="low">
+  <div class="crt"><div id="progress" role="status"></div></div>
+  <div class="socket" aria-hidden="true"></div>
+  <button aria-label="Plug in memory stick" id="usb"><i></i><b><img src="heart.svg?v=2" alt=""></b></button>
+ </div>
+ <p id="hint">Tap the USB or drag it to the computer</p>
 </main>
 <main id="desk" hidden>
  <div class="icons"></div>
- <footer><button id="homeBtn"><img src="heart.svg" alt=""> Home</button><span id="identity"></span><button id="musicBtn">♫ Music</button><time></time></footer>
+ <footer><button id="homeBtn"><img src="heart.svg?v=2" alt=""> Home</button><span id="identity"></span><button id="musicBtn">♫ Music</button><time></time></footer>
 </main>
 <dialog id="win"><div class="bar"><strong></strong><button id="close" aria-label="Close">×</button></div><div id="pane"></div></dialog>
 <div id="toast" role="status"></div>
 <audio id="track" loop></audio>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js?v=2"></script>
 </body></html>
