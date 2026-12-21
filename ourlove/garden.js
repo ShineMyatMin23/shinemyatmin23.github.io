@@ -47,6 +47,8 @@ export function makeGarden(home,reduce){
   const rect=box.getBoundingClientRect(),s=rect.width
   if(!s)return
   const intro=time<duration
+  // Replaying after a drag must grow toward the same painted front view.
+  if(intro){yaw=0;pitch=rest}
   const w=intro?window.innerWidth:s*1.26,h=intro?window.innerHeight:w
   const x=intro?rect.left:s*.13,y=intro?rect.top:s*.13
   const cap=brush.hardware?(intro?1860:1230):(intro?925:moving?590:1040)
@@ -58,7 +60,7 @@ export function makeGarden(home,reduce){
   canvas.style.left=-x+'px';canvas.style.top=-y+'px'
   project(model,pw,ph,s*ratio,(x+s/2)*ratio,(y+s/2)*ratio,time,yaw,pitch)
   brush.paint(pw,ph)
-  // Keep the exact painted frontispiece when the bouquet faces straight ahead.
+  // Keep the original watercolor when the bouquet faces straight ahead.
   // The side, back and all bloom frames are rendered from the flower meshes.
   const away=Math.hypot(Math.sin(yaw/2)*2,pitch-rest)
   const front=artwork.complete&&artwork.naturalWidth?

@@ -1,4 +1,4 @@
-import {makeGarden,duration} from './garden.js?v=6'
+import {makeGarden,duration} from './garden.js?v=7'
 const $=s=>document.querySelector(s)
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
 const intro=$('#intro'), home=$('#home'), cv=$('#bloom')
