@@ -20,7 +20,7 @@ const art=voice=>voice?`<span class="tape-art" aria-hidden="true"><i><b></b><b><
 const checked=v=>v?' checked':''
 const clock=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
 
-export function openMail({pane,win,esc,today,date,notify,api,media,slot,stopSound,backToStory}){
+export function openMail({pane,win,esc,today,date,notify,api,media,slot,stopSound,backToStory,open}){
  const $=s=>pane.querySelector(s)
  const all=s=>[...pane.querySelectorAll(s)]
  const close=win.querySelector('#close')
@@ -114,6 +114,7 @@ export function openMail({pane,win,esc,today,date,notify,api,media,slot,stopSoun
    ${slot&&!voice?'<small class="mail-note">'+svg('clock')+'Scheduled letters arrive here at the time you choose.</small>':''}`)
   for(const [id,type] of [['#toLetters','letter'],['#toVoice','voice']])on(id,()=>{
    if(kind===type)return
+   if(open)return open(type)
    filter='all';scroll=0;render(type==='letter'?'Letters':'Voice memos','<p>Opening…</p>')
    return start(type)
   })
@@ -126,7 +127,7 @@ export function openMail({pane,win,esc,today,date,notify,api,media,slot,stopSoun
    let checking=false
    // Check for arrived letters only while the letter list is on screen.
    refresh=setInterval(async()=>{
-    if(checking||busy||document.hidden||!alive)return
+    if(checking||busy||document.hidden||!win.isConnected||!alive)return
     checking=true
     try{
      const latest=await fetchRows()
@@ -187,8 +188,8 @@ export function openMail({pane,win,esc,today,date,notify,api,media,slot,stopSoun
    audio.onplay=()=>{stopSound();audio.parentElement.classList.add('playing')}
    audio.onpause=()=>audio.parentElement?.classList.remove('playing')
    audio.onerror=()=>{status.textContent='This device couldn’t play the recording.'}
-   media(row).then(src=>{if(audio.isConnected){status.textContent='';audio.src=src}})
-    .catch(()=>{if(audio.isConnected)status.textContent='Couldn’t load the recording. Reopen it to try again.'})
+   media(row).then(src=>{if(alive&&pane.contains(audio)){status.textContent='';audio.src=src}})
+    .catch(()=>{if(alive&&pane.contains(audio))status.textContent='Couldn’t load the recording. Reopen it to try again.'})
   }
  }
 
@@ -312,7 +313,7 @@ export function openMail({pane,win,esc,today,date,notify,api,media,slot,stopSoun
    status.textContent='Waiting for microphone access…'
    try{
     stream=await window.navigator.mediaDevices.getUserMedia({audio:true})
-    if(ended){reset();return}
+    if(ended||!win.isConnected){reset();status.textContent='Tap Record when you’re ready.';return}
     const chunks=[]
     const mime=['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus'].find(t=>window.MediaRecorder.isTypeSupported?.(t))
     const rec=new window.MediaRecorder(stream,mime?{mimeType:mime}:undefined)

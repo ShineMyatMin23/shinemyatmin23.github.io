@@ -1,0 +1,125 @@
+/* Use the existing desktop menu bar for the open folders. */
+body[data-scene=desk]{--bar-h:calc(49px + max(7px,env(safe-area-inset-top)));--dock-h:0px;--dock-w:0px}
+[data-scene=desk] header{height:var(--bar-h);z-index:6}
+body.has-tabs header{gap:12px}
+body.has-tabs .desktop-name,body.has-tabs time,body[data-scene=desk] #nowPlaying{display:none}
+#openTabs,#folderTabs,#openTabs button{display:flex;align-items:center}
+#openTabs{gap:8px;min-width:0;position:relative}
+#folderTabs{gap:5px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+#folderTabs::-webkit-scrollbar{display:none}
+#openTabs button{
+ min-height:40px;flex:none;justify-content:center;gap:7px;font:600 14px/1.2 system-ui;color:#405639;
+ border:1px solid transparent;border-radius:12px;padding:0 12px;white-space:nowrap
+}
+#openTabs button:hover{background:#e9e8d1}
+#openTabs button:focus-visible{outline-offset:-3px}
+#openTabs #desktopTab[aria-pressed=true],#folderTabs [role=tab][aria-selected=true]{
+ color:#fffef5;background:#3e5b3d;border-color:#354e31;box-shadow:inset 0 1px 1px #fff1
+}
+#openTabs button .illustration{width:27px;filter:drop-shadow(0 1px 1px #34270945)}
+#openTabs #launcher{width:40px;background:#fffdf3;border-color:#b9b595;padding:0;border-radius:50%}
+#openTabs #launcher[aria-expanded=true]{background:#e2e8cf}
+#folderPicker{
+ position:absolute;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));top:calc(100% + 11px);
+ width:min(356px,94vw);max-height:calc(100dvh - var(--bar-h) - var(--dock-h) - 16px);overflow:auto;
+ left:max(0px,100% - 356px);background:#fff9ec;border:1px solid #ae9c77;border-radius:18px;box-shadow:0 13px 50px #172b2866;
+ padding:10px;gap:5px
+}
+#openTabs #folderPicker button{flex-direction:column;white-space:normal;min-width:0;font-size:13px;padding:10px 3px}
+#openTabs #folderPicker .illustration{width:43px}
+#openTabs #folderPicker .opened{background:#e6ead5}
+body.folder-open{overflow:hidden}
+#surface{
+ position:fixed;z-index:4;inset:var(--bar-h) var(--dock-w) var(--dock-h) 0;display:flex;
+ align-items:center;justify-content:center;padding:12px max(9px,env(safe-area-inset-right)) 12px max(9px,env(safe-area-inset-left));
+ background:#142a2463;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)
+}
+#surface #win{
+ position:relative;inset:auto;margin:auto;min-width:0;max-width:100%;max-height:100%;outline:none;
+ scrollbar-color:#a7ad8d transparent;scrollbar-width:thin
+}
+#surface #win .bar{gap:8px}
+#surface #win .bar strong{flex:1;min-width:0}
+#surface .bar .minimize,#surface .bar #close{
+ display:grid;place-items:center;width:37px;height:37px;border-radius:50%;
+ padding:0;border:1px solid #9d9b7875;background:#fffdf3;box-shadow:none;font:24px/1 Georgia,serif
+}
+#surface .bar .minimize:hover,#surface .bar #close:hover{background:#e4e9d5}
+#surface #win:not(.photo-book){border-radius:18px;border:1px solid #9d9574;box-shadow:0 20px 65px #22392362;color:#334930;background:#fff9ec;font:15px/1.45 system-ui,sans-serif}
+#surface #win:not(.photo-book) .bar{background:#f6edda;border-bottom:1px solid #b5a47570}
+#surface #win:not(.photo-book) .bar strong{font:400 26px/1.2 Georgia,serif;letter-spacing:-.03em}
+#surface #win:not(.photo-book) .btn{border-radius:22px;border:1px solid #8d926d;box-shadow:none;min-height:41px}
+#surface #win:not(.photo-book) .btn.primary{background:#405939;color:ivory}
+#surface #win .song-stage .background-play{margin-top:10px;background:#fefbee}
+#streamTip{display:block;margin-top:10px;text-wrap:balance}
+#musicDock{
+ position:fixed;z-index:5;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;width:min(424px,96vw);min-width:0;gap:6px;border-radius:20px;
+ background:#fff9ed;border:1px solid #9b956f;box-shadow:0 8px 30px #21352a55;
+ font:600 14px/1.2 system-ui;color:#3b5335;padding:5px
+}
+#musicDock button{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%}
+#musicDock button:hover{background:#e2e5cc}
+#musicDock #unload{width:36px}
+#musicDock #compactToggle{background:#405939;color:ivory}
+#compact{display:flex;align-items:center;min-width:0;flex:1;gap:4px}
+#compact svg{fill:currentColor;stroke-width:1}
+#compact #returnMusic{min-width:0;flex:1;justify-content:flex-start;gap:10px;padding-inline:4px;border-radius:18px}
+#returnMusic span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 19px/1.2 Georgia,serif}
+#returnMusic i{flex:none;width:34px;height:34px;border-radius:50%;border:8px solid #323830;background:#d2b97f url(swanlake.webp) 82% 68%/cover;box-shadow:0 2px 4px #362b1859}
+#stream{min-width:0;flex:1}
+#stream iframe{display:block;width:100%;height:80px;border-radius:13px}
+body[data-dock=audio]{--dock-h:calc(59px + max(8px,env(safe-area-inset-bottom)))}
+body[data-dock=audio]:has(#surface #playSong){--dock-h:0px}
+body[data-dock=audio]:has(#surface #playSong) #musicDock{display:none}
+body[data-dock=spotify]{--dock-h:calc(99px + max(8px,env(safe-area-inset-bottom)))}
+body[data-dock=video]{--dock-h:calc(219px + max(8px,env(safe-area-inset-bottom)))}
+body[data-dock=video] #stream iframe{height:200px}
+body[data-dock=spotify] #musicDock{width:min(530px,97vw)}
+body:is([data-dock=spotify],[data-dock=video]) #sound{display:none}
+body[data-scene=desk] #toast{bottom:calc(12px + var(--dock-h));font:14px/1.4 system-ui}
+body[data-scene=desk]:not([data-dock=""]) #desk{padding-bottom:calc(16px + var(--dock-h))}
+@media(max-aspect-ratio:1/1){
+ body[data-scene=desk]:not([data-dock=""]) #desk .keepsake{position:relative;margin-top:32px;bottom:auto}
+}
+@media(max-width:900px){
+ #openTabs #desktopTab span{display:none}
+ #openTabs #desktopTab{width:42px;padding:0}
+ #openTabs{gap:5px}
+ #openTabs button{font-size:13px;padding:0 9px}
+ #folderTabs{gap:3px}
+ body.has-tabs header{gap:7px;padding-inline:8px}
+ body.has-tabs #full{display:none}
+ #folderPicker{position:fixed;top:calc(var(--bar-h) + 4px);left:50%;right:auto;transform:translateX(-50%)}
+}
+@media(max-width:700px){
+ body.has-tabs .tools{gap:4px}
+ body.has-tabs #homeBtn,body.has-tabs #sound{font-size:0;width:39px;padding:0;gap:0;justify-content:center}
+ body.has-tabs #homeBtn svg{display:block}
+ body.has-tabs.folder-open #homeBtn{display:none}
+ #folderTabs button[aria-selected=false]{width:41px;padding:0}
+ #folderTabs [aria-selected=false] span{display:none}
+ #folderTabs button[aria-selected=true]{max-width:138px}
+ #folderTabs span{overflow:hidden;text-overflow:ellipsis}
+ #openTabs #launcher{width:39px}
+ #surface{padding:6px}
+ #surface #win .bar{padding:7px 10px}
+ #surface #win .bar strong{font-size:23px}
+ .songbook .song-stage{padding-block:11px}
+ #musicDock #returnMusic span{font-size:17px}
+}
+@media(max-height:595px) and (orientation:landscape){
+ body[data-scene=desk]{--bar-h:calc(45px + env(safe-area-inset-top))}
+ body[data-scene=desk] header{padding-block:calc(2px + env(safe-area-inset-top)) 2px}
+ body[data-dock=video]{--dock-h:0px;--dock-w:clamp(256px,42vw,330px)}
+ body[data-dock=video] #musicDock{width:calc(var(--dock-w) - 6px);left:auto;right:2px;transform:none;top:calc(var(--bar-h) + 4px);bottom:auto;gap:2px;padding:3px}
+ body[data-dock=video] #desk{padding-right:var(--dock-w)}
+ body[data-dock=video] #desk .keepsake{display:none}
+ body[data-dock=video] .icons{width:100%;grid-template-columns:repeat(3,1fr)}
+ body[data-dock=video] #surface{padding-inline:6px}
+ #surface{padding-block:4px}
+ #surface #win .bar{padding-block:4px}
+}
+@media(prefers-reduced-motion:reduce){
+ #surface #win{animation:none}
+}

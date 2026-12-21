@@ -26,7 +26,7 @@ const deck=`<div class="plinth" aria-hidden="true">
  <div class="tonearm"><i></i></div><b class="power"></b><span>Our Love</span>
 </div>`
 
-export function openSongs({pane,win,esc,date,today,api,notify,player,partner,backToStory}){
+export function openSongs({pane,win,esc,date,today,api,notify,player,dock,partner,backToStory}){
  const $=s=>pane.querySelector(s),audio=player.audio,close=win.querySelector('#close')
  const on=(s,fn)=>{const el=$(s);if(el)el.onclick=fn}
  const button=(id,key,label)=>`<button id="${id}" aria-label="${label}" title="${label}">${icon(key)}</button>`
@@ -40,7 +40,7 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,partner,bac
   previewURL=''
  }
  function dispose(){
-  alive=false;unsubscribe();previewOff()
+  alive=false;unsubscribe();offDock();previewOff()
   for(const event of events)audio.removeEventListener(event,progress)
   win.classList.remove('songbook','song-writing')
   lock(false)
@@ -62,14 +62,14 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,partner,bac
    const results=await api('songs')
    if(!alive)return
    rows=results.sort((a,b)=>b.date.localeCompare(a.date)||String(b.updated).localeCompare(String(a.updated)))
-   player.sync(rows)
+   player.sync(rows);dock.sync(rows)
   }catch{
    if(!alive)return
    problem=true
   }
   const row=rows.find(r=>r.id===selected?.id)
   if(selected&&!row&&!problem)notify('That song is no longer in the collection.')
-  library(row)
+  library(row||rows.find(r=>r.id===dock.linked?.id))
  }
  async function write(fn){
   if(!partner||busy||!alive)return
@@ -151,19 +151,20 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,partner,bac
     ${button('prev','prev','Previous track')}${button('playSong','play','Play')}${button('next','next','Next track')}
     ${button('repeat','repeat','Repeat one')}
    </div>
-   <small class="song-hint" role="status"></small>`:''}
+   <small class="song-hint" role="status"></small>
+   <button class="leaf background-play" id="background">Play in background</button>`:''}
    ${link?`<div class="song-links">
-    ${src?'<button class="leaf" id="embed">'+icon('play')+'Load player</button>':''}
+    ${src?'<button class="leaf" id="embed">'+icon('play')+'Open mini player</button>':''}
     <a class="plain" href="${esc(link.href)}" target="_blank" rel="noopener noreferrer">Open ${esc(provider)} ${icon('open')}</a>
-   </div><div class="song-frame"></div>`:''}
+   </div><small id="streamTip" hidden>Press Play in the player below. It stays open when you switch folders.</small>`:''}
    ${row.body?'<div class="dedication">'+esc(row.body)+'</div>':''}
    ${partner&&row.date?`<div class="song-manage"><button class="plain" id="edit">${icon('pen')} Edit</button>
     <button class="plain" id="del">${fromStory&&row.milestone?'Remove from timeline':'Delete song'}</button></div>`:''}`
-  function noFrame(){
-   if($('.song-frame'))$('.song-frame').replaceChildren()
-   if($('#embed'))$('#embed').hidden=false
-  }
-  on('#playSong',()=>{noFrame();player.toggle()})
+  on('#playSong',player.toggle)
+  on('#background',()=>{
+   if(!player.active&&!player.pending)player.toggle()
+   win.querySelector('.minimize').click()
+  })
   on('#prev',()=>player.skip(-1))
   on('#next',()=>player.skip(1))
   on('#repeat',player.toggleRepeat)
@@ -172,14 +173,8 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,partner,bac
    if(Number.isFinite(audio.duration))audio.currentTime=Math.min(audio.duration,Number(range.value))
    progress()
   }
-  on('.song-links a',()=>player.pause())
-  on('#embed',()=>{
-   player.pause()
-   $('#embed').hidden=true
-   $('.song-frame').innerHTML=`<iframe title="${esc(provider)} player" height="${provider==='Spotify'?352:232}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" src="${esc(src)}"></iframe>
-    <button class="plain" id="unload">Close player</button>`
-   on('#unload',noFrame)
-  })
+  on('.song-links a',dock.stopSound)
+  on('#embed',()=>dock.show(row,provider,src))
   on('#edit',()=>edit(row))
   on('#del',()=>write(async()=>{
    const unlink=fromStory&&row.milestone
@@ -189,11 +184,22 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,partner,bac
     return backToStory()
    }
    await api('delete',{id:row.id,updated:row.updated})
-   player.sync(rows.filter(r=>r.id!==row.id))
+   const remaining=rows.filter(r=>r.id!==row.id)
+   player.sync(remaining);dock.sync(remaining)
    if(fromStory)return backToStory()
    await start()
   }))
   paint()
+  streamState()
+ }
+ function streamState(){
+  const button=$('#embed')
+  if(!button)return
+  const loaded=view.id===dock.linked?.id
+  button.hidden=loaded
+  $('#streamTip').hidden=!loaded
+  if(loaded&&$('#background'))$('#background').hidden=true
+  else if($('#background'))$('#background').hidden=false
  }
  function progress(){
   const range=$('.song-seek input')
@@ -220,10 +226,11 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,partner,bac
   $('#playSong').title=label
   $('#playSong').innerHTML=icon(playing?'pause':'play')
   $('#repeat').setAttribute('aria-pressed',String(player.repeating))
-  $('.song-hint').textContent=player.pending?'Loading song…':player.repeating?'Repeating this track':player.active?'Music keeps playing when you close this window.':view.hasMedia?'Plays your uploads in order.':'Plays all three instrumentals in order.'
+  $('#background').textContent=playing?'Keep playing & browse':'Play in background'
+  $('.song-hint').textContent=player.pending?'Loading song…':player.repeating?'Repeating this track':player.active?'Music stays on as you switch tabs.':view.hasMedia?'Plays your uploads in order.':'Plays all three instrumentals in order.'
   progress()
  }
- const unsubscribe=player.subscribe(paint)
+ const unsubscribe=player.subscribe(paint),offDock=dock.subscribe(streamState)
  const events=['timeupdate','loadedmetadata','durationchange','emptied']
  for(const event of events)audio.addEventListener(event,progress)
  function edit(row){
@@ -259,7 +266,7 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,partner,bac
     'Anyone visiting can see your title, date, dedication, link and any attached audio.':'Private to the two of you.'
   }
   fields.link.oninput=fields.shared.onchange=hint;hint()
-  preview.onplay=player.pause
+  preview.onplay=dock.stopSound
   file.onchange=()=>{
    previewOff();preview.hidden=true;upload=null
    const chosen=file.files[0],status=$('#fileinfo')
@@ -309,5 +316,5 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,partner,bac
    })
   }
  }
- return {start,dispose}
+ return {start,dispose,refresh:()=>start()}
 }

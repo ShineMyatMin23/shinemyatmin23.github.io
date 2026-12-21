@@ -121,11 +121,11 @@ export function openStory({pane,win,esc,date,today,api,media,partner,notify,firs
  function loadShots(list){
   observer?.disconnect()
   const load=async img=>{
-   if(!alive||!img.isConnected)return
+   if(!alive||!pane.contains(img))return
    try{
     const src=await media(list[img.dataset.shot])
-    if(alive&&img.isConnected)img.src=src
-   }catch{if(img.isConnected)img.outerHTML=icon('photo')}
+    if(alive&&pane.contains(img))img.src=src
+   }catch{if(pane.contains(img))img.outerHTML=icon('photo')}
   }
   if(typeof IntersectionObserver==='function'){
    const watcher=new IntersectionObserver(changes=>{

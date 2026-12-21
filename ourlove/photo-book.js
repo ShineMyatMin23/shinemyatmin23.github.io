@@ -21,7 +21,7 @@ const atlasPanel=picker=>`<div class="atlas-panel ${picker?'picker':''}">
  ${picker?'<div class="sight" aria-hidden="true">+</div>':'<span class="north" aria-hidden="true">N<br>✧</span>'}
 </div>`
 
-export function openBook({win,pane,partner,esc,api,media,timeline,today,date,notify}){
+export function openBook({win,pane,partner,esc,api,media,timeline,today,date,notify,open,options={}}){
  const $=s=>pane.querySelector(s)
  const title=win.querySelector('.bar strong')
  const cache=new Map()
@@ -70,10 +70,10 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
    cache.set(key,media(r))
   }
   cache.get(key).then(src=>{
-   if(alive&&img.isConnected&&!img.hasAttribute('src'))img.src=src
+   if(alive&&pane.contains(img)&&!img.hasAttribute('src'))img.src=src
   }).catch(()=>{
    cache.delete(key)
-   if(img.isConnected)img.alt='Photo unavailable'
+   if(pane.contains(img))img.alt='Photo unavailable'
   })
  }
  function images(root){
@@ -83,7 +83,7 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
    observer=new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.isIntersecting){
      observer.unobserve(entry.target)
-     if(entry.target.isConnected)load(entry.target)
+     if(pane.contains(entry.target))load(entry.target)
     }
    },{root:win,rootMargin:'150px'})
   }
@@ -107,7 +107,8 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
   try{
    if(partner||kind==='photo')await refresh()
    if(!alive)return
-   if(kind==='map')return map()
+   if(kind==='map')return map(options.focus)
+   if(options.album)album=options.album
    if(selected){
     const row=rows.find(r=>r.id===selected.id)
     if(row)return viewer(row,[row],timeline,'Timeline')
@@ -130,8 +131,8 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
   </div>`
  }
  function wireNav(){
-  on('#toPhotos',()=>library())
-  on('#toMap',()=>map())
+  on('#toPhotos',()=>open?open('photo'):library())
+  on('#toMap',()=>open?open('map'):map())
   on('#add',()=>edit(null,()=>library(),[],album))
  }
  function library(){
@@ -148,7 +149,7 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
     ${partner?'':'<button class="leaf" id="globeLink">'+svg('map')+'Explore the globe</button>'}
   </div>`))
   wireNav()
-  on('#globeLink',()=>map())
+  on('#globeLink',()=>open?open('map'):map())
   if(!rows.length)return
   for(const b of pane.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;search='';library()}
   on('#shelves',()=>{mode='albums';album='';search='';library()})
@@ -200,7 +201,7 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
       '<p>Photos with location data appear as pins. You can also pick a spot when you edit a photo.</p><button id="seePhotos" class="leaf">Browse photos</button>'}
      <small class="map-private">${svg('lock')}Only you two can see these pins.</small>`:
     `<div class="private-globe">${svg('lock')}<h2>A world for two</h2><p>Location pins are private to the two partners.</p><button id="seePhotos" class="leaf">${svg('album')}View shared photos</button></div>`
-   on('#seePhotos',()=>library())
+   on('#seePhotos',()=>open?open('photo'):library())
    on('#allPins',()=>{showPins(pinned);view?.reset()})
    for(const b of side.querySelectorAll('[data-pin]'))b.onclick=()=>{
     const r=list[b.dataset.pin]
@@ -236,9 +237,12 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
   loadImage($('.picture'),row)
   const turn=step=>{if(list.length>1)viewer(list[(index+step+list.length)%list.length],list,back,label)}
   on('#prev',()=>turn(-1));on('#next',()=>turn(1));on('#list',back)
-  on('#folderLink',()=>{mode='all';album=row.album;search='';library()})
-  on('#locate',()=>map(row.gps))
-  moveKeys=e=>{if(!busy&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}}
+  on('#folderLink',()=>{
+   if(open&&(mapReturn||label==='Timeline'))return open('photo',{album:row.album})
+   mode='all';album=row.album;search='';library()
+  })
+  on('#locate',()=>open&&!mapReturn?open('map',{focus:row.gps}):map(row.gps))
+  moveKeys=e=>{if(win.isConnected&&!e.defaultPrevented&&!busy&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}}
   document.addEventListener('keydown',moveKeys)
   let down
   const picture=$('.picture')
@@ -387,11 +391,19 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
     try{await save(item,content)}finally{submit.textContent=original}
     if(remaining.length)return edit(null,cancel,remaining,name)
     search='';mode='all';album=name
-    if(gps&&mapReturn)map(gps)
+    if(mapReturn)map(gps||undefined)
     else library()
     notify(row?'Photo updated':'Photo saved')
    })
   })
  }
- return {start,dispose}
+ async function reload(){
+  const current=ticket,scroll=win.scrollTop
+  await refresh()
+  if(!alive||ticket!==current)return
+  if(mapReturn)map()
+  else library()
+  win.scrollTop=scroll
+ }
+ return {start,dispose,reload}
 }
