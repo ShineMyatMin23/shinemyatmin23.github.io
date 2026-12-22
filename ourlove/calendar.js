@@ -172,7 +172,9 @@ export function openCalendar({pane,win,api,media,notify,esc,today,date,open,part
     ${echoes.length?`<h3>On this day</h3>${echoes.map(item=>rowView(item,false,true)).join('')}`:''}
     ${next.length?`<h3>Coming up</h3>${next.slice(0,more?next.length:3).map(item=>rowView(item,true)).join('')}
      ${next.length>3?`<button id="calMore" class="plain">${more?'Show fewer':'See all '+next.length+' dates'}</button>`:''}`:''}
-    ${latest&&!next.length?`<button class="leaf" id="latest">Go to latest memory ${glyph('next')}</button>`:''}
+    ${latest&&!next.length?`<button id="latest" class="cal-postcard" aria-label="Go to latest memory">
+     <img src="posy.webp" alt=""><span><small>${date(latest.date)}</small>
+     <em>Our latest memory</em><b>View this day ${glyph('next')}</b></span></button>`:''}
     ${partner&&!model.origin?`<button id="calFirst" class="plain">${glyph('heart')}Set our first day</button>`:''}
     ${!partner&&!model.latest&&!model.upcoming.length?`<div class="cal-postcard"><img src="posy.webp" alt=""><em>Our little collection</em>
      <small>Photos, letters and special dates will appear here when we share them.</small></div>`:''}

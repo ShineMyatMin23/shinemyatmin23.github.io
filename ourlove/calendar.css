@@ -23,9 +23,10 @@
 #openTabs #folderPicker .date-icon em{font-size:21px}
 .preview #calendarTile{animation:desktopIn .32s .84s both}
 @media(max-aspect-ratio:1/1){
- #calendarTile{margin:0 0 clamp(14px,2.8dvh,32px);width:min(89%,58dvh,380px)}
+ #desk{padding-top:calc(max(65px,8dvh) + env(safe-area-inset-top))}
+ #calendarTile{margin:0 0 clamp(12px,1.8dvh,25px);width:min(89%,58dvh,380px)}
  #desk .keepsake{position:relative;margin-top:auto;bottom:auto}
- #desk .icons{margin-bottom:35px}
+ #desk .icons{margin-bottom:35px;row-gap:clamp(10px,1.6dvh,22px)}
 }
 @media(max-height:690px) and (orientation:portrait){
  #desk{padding-top:calc(64px + env(safe-area-inset-top))}
@@ -125,6 +126,13 @@
 .cal-postcard img{width:min(67%,146px);filter:drop-shadow(0 4px 3px #78522620)}
 .cal-postcard em{font:italic 23px Georgia,serif;letter-spacing:-.04em}
 .cal-postcard small{max-width:22em;text-wrap:balance}
+#latest{width:100%;background-size:100% 100%;padding:17px 10px;gap:11px}
+#latest img{width:min(43%,134px);transform:rotate(-5deg)}
+#latest span{display:grid;justify-items:center;gap:5px}
+#latest small{letter-spacing:.11em;text-transform:uppercase;font:600 11px/1.4 system-ui;color:#74663d}
+#latest b{display:flex;align-items:center;gap:5px;font:600 13px system-ui;color:#415a37}
+#latest b svg{width:15px}
+#latest:hover{border-color:#9c9067}
 dialog.calendar-detail{width:min(604px,94vw)}
 .cal-form{max-width:470px;margin:auto;gap:16px}
 .cal-form label{min-width:0;font-weight:600}
@@ -161,7 +169,7 @@ dialog.calendar-detail{width:min(604px,94vw)}
  .cal-layout{grid-template-columns:minmax(0,1fr);gap:18px}
  .agenda{max-height:none;padding:0 3px;overflow:visible}
  .calendar-book #pane{padding:12px}
- .cal-landscape{min-height:92px;padding:16px 12px 10px}
+ .cal-landscape{min-height:92px;padding:16px 12px 10px;background-size:cover,132% auto;background-position:center,100% 54%}
  .cal-day,.cal-out{height:clamp(39px,11cqw,58px)}
  .cal-week,.cal-grid{padding-inline:4px;gap:2px}
  .cal-foot{margin:6px 7px 0;gap:4px;padding:6px 0}
@@ -172,9 +180,14 @@ dialog.calendar-detail{width:min(604px,94vw)}
  .cal-postcard img{grid-row:span 2;width:78px}
  .cal-postcard em{align-self:end;font-size:21px}
  .cal-postcard small{align-self:start}
+ #latest{grid-template-columns:80px 1fr;gap:12px;padding:10px 15px;align-items:center}
+ #latest span{justify-items:start;gap:3px}
+ #latest img{width:78px;grid-row:auto}
  .date-page{padding:18px 13px}
 }
 @container (max-width:370px){
+ #surface #win.calendar-book .bar strong{font-size:19px}
+ #surface #win.calendar-book .bar strong:before{display:none}
  .calendar-book #pane{padding:9px}
  .cal-foot span{font-size:10px}
  .cal-foot span:nth-of-type(3){display:none}
@@ -186,5 +199,12 @@ dialog.calendar-detail{width:min(604px,94vw)}
  .agenda-date h2{font-size:22px}
  .cal-postcard{grid-template-columns:55px 1fr}
  .cal-postcard img{width:55px}
+ #latest{grid-template-columns:52px 1fr;padding:10px;gap:8px}
+ #latest img{width:52px}
+ #latest em{font-size:19px}
+}
+@media(max-height:595px) and (orientation:landscape){
+ .agenda{max-height:none}
+ .cal-landscape{min-height:80px}
 }
 @media(prefers-reduced-motion:reduce){.sprinkles{display:none!important}}

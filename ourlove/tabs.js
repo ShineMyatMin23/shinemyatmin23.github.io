@@ -99,7 +99,7 @@ export function createTabs({spawn,notify,changed}){
   button.setAttribute('role','tab')
   button.setAttribute('aria-label',apps[key])
   button.title=apps[key]
-  button.innerHTML=icon(key)+'<span>'+apps[key]+'</span>'
+  button.innerHTML=icon(key)+'<span>'+(key==='calendar'?'Calendar':apps[key])+'</span>'
   button.onclick=()=>open(key)
   win.querySelector('.minimize').onclick=showDesk
   win.querySelector('#close').onclick=()=>close(tab)

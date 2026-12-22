@@ -1,5 +1,5 @@
-import {createTabs} from './tabs.js?v=3'
-import {createFolder} from './folders.js?v=5'
+import {createTabs} from './tabs.js?v=4'
+import {createFolder} from './folders.js?v=6'
 import {createDock} from './dock.js?v=1'
 import {createPlayer} from './player.js?v=1'
 import {openComputer} from './computer.js?v=10'
