@@ -1,4 +1,4 @@
-import {apps,icon} from './icons.js?v=11'
+import {apps,icon} from './icons.js?v=12'
 
 // Keep the original forms and listeners for each folder. Only one panel is
 // mounted at a time, so each editor's labels and IDs refer to its own fields.
@@ -60,6 +60,7 @@ export function createTabs({spawn,notify,changed}){
  function park(){
   if(!current)return
   const {win}=current
+  current.panel.suspend?.()
   const record=win.querySelector('#record.capturing')
   if(record&&!record.disabled)record.click()
   for(const audio of win.querySelectorAll('audio'))audio.pause()
@@ -99,7 +100,7 @@ export function createTabs({spawn,notify,changed}){
   button.setAttribute('role','tab')
   button.setAttribute('aria-label',apps[key])
   button.title=apps[key]
-  button.innerHTML=icon(key)+'<span>'+(key==='calendar'?'Calendar':key==='search'?'Search':apps[key])+'</span>'
+  button.innerHTML=icon(key)+'<span>'+({calendar:'Calendar',search:'Search',cinema:'Cinema'}[key]||apps[key])+'</span>'
   button.onclick=()=>open(key)
   win.querySelector('.minimize').onclick=showDesk
   win.querySelector('#close').onclick=()=>close(tab)
@@ -114,6 +115,7 @@ export function createTabs({spawn,notify,changed}){
   tab.panel=spawn(key,win,open,(kind)=>{
    for(const other of tabs.values()){
     if(other===tab)continue
+    if(other.key==='cinema'&&['photo','music'].includes(kind))other.stale=true
     if(other.key==='search'||other.key==='calendar'||other.key==='timeline'||!kind||other.key===kind||kind==='photo'&&other.key==='map')other.stale=true
    }
   })

@@ -1,4 +1,4 @@
-import {apps} from './icons.js?v=11'
+import {apps} from './icons.js?v=12'
 
 // One controller per tab. Async loads, game timers and editor callbacks belong
 // to this particular window even while a different folder is in front.
@@ -44,7 +44,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  async function photos(kind,selected,options={}){
   show(apps[kind],'<p>Opening…</p>')
   const ticket=screen
-  const {openBook}=await import('./photo-book.js?v=3')
+  const {openBook}=await import('./photo-book.js?v=4')
   if(ticket!==screen||!win.open)return
   book=openBook({pane,win,esc,today,date,notify,api,media,partner:!!user.slot,
    open,options,timeline:run(()=>backTo('timeline'))})
@@ -69,6 +69,14 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   await book.start(selected,focusId)
  }
  async function folder(kind,options={}){
+  if(kind==='cinema'){
+   show(apps.cinema,'<p>Opening…</p>')
+   const ticket=screen
+   const {openCinema}=await import('./cinema.js?v=1')
+   if(ticket!==screen||!win.open)return
+   book=openCinema({pane,win,esc,date,api,media,partner:!!user.slot,player,dock,open})
+   return book.start(options)
+  }
   if(kind==='music')return songs(null,options.songId)
   if(kind==='search')return search(options)
   if(kind==='letter'||kind==='voice')return mailbox(kind,null,options)
@@ -121,6 +129,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  }
 
  async function resume(options,stale){
+  if(key==='cinema')return book?.resume(options,stale)
   if(key==='game')return book?.resume?.()
   if(key==='calendar')return book?.resume?.(stale)
   if(key==='search')return book?.resume?.(stale,options.focus)
@@ -148,5 +157,5 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   if(key==='photo'||key==='map')return book?.reload?.()
   return folder(key)
  }
- return {start:options=>folder(key,options),resume,dispose(){alive=false;cleanup()}}
+ return {start:options=>folder(key,options),resume,suspend(){book?.suspend?.()},dispose(){alive=false;cleanup()}}
 }

@@ -9,7 +9,8 @@ const icons={
  edit:'M4 16 16 4l4 4L8 20l-5 1Z M13 7l4 4',
  reset:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9ZM15.5 8.5l-2.1 5-5 2 2.1-5z',
  lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
- find:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6'
+ find:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6',
+ film:'M3 5h18v14H3zM10 9l5 3-5 3Z'
 }
 const svg=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'
 const count=n=>n+(n===1?' photo':' photos')
@@ -132,13 +133,14 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
  }
  function navigation(isMap=false){
   return `<div class="book-nav">
-   <div class="section-tabs"><button id="toPhotos" aria-pressed="${!isMap}">${svg('album')}Photos</button><button id="toMap" aria-pressed="${isMap}">${svg('map')}Memory map</button></div>
+   <div class="section-tabs"><button id="toPhotos" aria-pressed="${!isMap}">${svg('album')}Photos</button><button id="toMap" aria-pressed="${isMap}">${svg('map')}Memory map</button>${!isMap&&open?'<button id="toCinema">'+svg('film')+'Cinema</button>':''}</div>
    ${partner?addButton:'<small>Guest · Read only</small>'}
   </div>`
  }
  function wireNav(){
   on('#toPhotos',()=>open?open('photo'):library())
   on('#toMap',()=>open?open('map'):map())
+  on('#toCinema',()=>open('cinema',{album,favorites:mode==='favorites'}))
   on('#add',()=>edit(null,()=>library(),[],album))
  }
  function library(){
