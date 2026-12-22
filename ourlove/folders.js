@@ -1,4 +1,4 @@
-import {apps} from './icons.js?v=9'
+import {apps} from './icons.js?v=10'
 
 // One controller per tab. Async loads, game timers and editor callbacks belong
 // to this particular window even while a different folder is in front.
@@ -11,6 +11,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  async function api(op,args){
   const data=await request(op,args)
   if(alive&&(op==='save'||op==='delete'))invalidate(args.item?.kind)
+  if(alive&&(op==='saveOccasion'||op==='removeOccasion'))invalidate('calendar')
   return data
  }
  function cleanup(){
@@ -48,14 +49,14 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
    open,options,timeline:run(()=>backTo('timeline'))})
   await book.start(kind,selected)
  }
- async function mailbox(kind,selected){
+ async function mailbox(kind,selected,options={}){
   show(apps[kind],'<p>Opening…</p>')
   const ticket=screen
-  const {openMail}=await import('./mail.js?v=2')
+  const {openMail}=await import('./mail.js?v=3')
   if(ticket!==screen||!win.open)return
   book=openMail({pane,win,esc,today,date,notify,api,media,slot:user.slot,stopSound:dock.stopSound,open,
    backToStory:()=>backTo('timeline')})
-  await book.start(kind,selected)
+  await book.start(kind,selected,options.wish)
  }
  async function songs(selected){
   show(apps.music,'<p>Opening…</p>')
@@ -68,7 +69,8 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  }
  async function folder(kind,options={}){
   if(kind==='music')return songs()
-  if(kind==='letter'||kind==='voice')return mailbox(kind)
+  if(kind==='letter'||kind==='voice')return mailbox(kind,null,options)
+  if(kind==='calendar')return calendar()
   if(kind==='game')return game()
   if(kind==='timeline')return timeline(options)
   if(kind==='photo'||kind==='map')return photos(kind,null,options)
@@ -89,6 +91,15 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   if(r.kind==='music')return songs(r)
   return notebook(r.kind,r)
  }
+ async function calendar(){
+  show(apps.calendar,'<p>Opening…</p>')
+  const ticket=screen
+  const {openCalendar}=await import('./calendar.js?v=1')
+  if(ticket!==screen||!win.open)return
+  book=openCalendar({pane,win,api,notify,esc,date,today,open,firstDay,media,
+   partner:!!user.slot,stopSound:dock.stopSound,syncDate})
+  await book.start()
+ }
  async function game(){
   show(apps.game,'<p>Opening…</p>')
   const ticket=screen
@@ -100,6 +111,11 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
 
  async function resume(options,stale){
   if(key==='game')return book?.resume?.()
+  if(key==='calendar')return book?.resume?.(stale)
+  if(key==='letter'&&options.wish){
+   if($('form'))return notify('You have a letter in progress. Finish it first to start a new one.')
+   return mailbox(key,null,options)
+  }
   if($('form'))return
   if((key==='photo'||key==='map')&&(options.focus||options.album))return folder(key,options)
   if(key==='note'||key==='plans')return book?.resume?.(stale)

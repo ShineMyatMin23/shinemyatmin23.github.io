@@ -19,6 +19,7 @@ async function connect(){
 }
 export async function api(op,p={}){
  if(!cloud){
+  if(op==='reminders')return (await api('list')).filter(r=>r.kind==='plans'&&r.stage==='planned'&&r.date>=p.day)
   if(op==='songs')return (await api('list')).filter(row=>row.kind==='music')
   if(op==='audio')return api('media',p)
   if(op==='save'&&p.media instanceof Blob)p={...p,media:await dataURL(p.media)}
@@ -63,6 +64,28 @@ export async function api(op,p={}){
  if(op==='game'){
   if(p.index===undefined)return check(await db.from('love_game').select('version,board,turn').single())
   return check(await db.rpc('love_move',{pos:p.index,rev:p.version}))
+ }
+ if(op==='occasions'||op==='saveOccasion'||op==='removeOccasion'){
+  const table=db.from('love_occasions')
+  if(op==='occasions'){
+   const rows=[]
+   for(let offset=0;;offset+=250){
+    const page=check(await db.from('love_occasions').select('*').order('id').range(offset,offset+249))
+    rows.push(...page)
+    if(page.length<250)return rows
+   }
+  }
+  const {id,kind,title,date,revision}=p.item
+  if(op==='saveOccasion'&&!revision)return check(await table.insert({id,kind,title,date}))
+  const action=op==='removeOccasion'?table.delete():table.update({title,date,revision:revision+1})
+  const row=check(await action.eq('id',id).eq('revision',revision).select('id').maybeSingle())
+  if(!row)throw Error('This date changed. Reopen the calendar to continue.')
+  return true
+ }
+ if(op==='reminders'){
+  const records=check(await db.from('love_entries').select('id,title:info->>title,date:info->>date')
+   .eq('info->>stage','planned').gte('info->>date',p.day).order('info->>date'))
+  return records.map(r=>({...r,kind:'plans',stage:'planned'}))
  }
  if(op==='milestone'){
   const row=check(await db.from('love_entries').select('info').eq('id',p.id).maybeSingle())

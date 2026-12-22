@@ -1,10 +1,11 @@
-import {createTabs} from './tabs.js?v=2'
-import {createFolder} from './folders.js?v=4'
+import {createTabs} from './tabs.js?v=3'
+import {createFolder} from './folders.js?v=5'
 import {createDock} from './dock.js?v=1'
 import {createPlayer} from './player.js?v=1'
 import {openComputer} from './computer.js?v=10'
-import {apps,icon} from './icons.js?v=9'
-import {api,cloud} from './store.js?v=9'
+import {apps,icon} from './icons.js?v=10'
+import {api,cloud} from './store.js?v=10'
+import {buildCalendar,countdown,dayLabel,monthNames} from './dates.js?v=1'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const win=$('#win'),pane=$('#pane'),toast=$('#toast')
 const demo=!!document.querySelector('meta[name=demo]')
@@ -23,12 +24,15 @@ const player=createPlayer({audio:$('#track'),sound:$('#sound'),badge:$('#nowPlay
  load:r=>api('audio',{id:r.id,path:r.mediaPath})})
 const dock=createDock({player,openMusic:()=>tabs.open('music')})
 const tabs=createTabs({notify,changed:dock.draw,spawn:(key,win,open,invalidate)=>createFolder({
- key,win,open,invalidate,user,demo,esc,date,today,player,dock,request:api,alertUser:notify,firstDay,
+ key,win,open,invalidate:kind=>{
+  invalidate(kind)
+  if(!kind||['plans','calendar','timeline'].includes(kind))refreshReminder()
+ },user,demo,esc,date,today,player,dock,request:api,alertUser:notify,firstDay,
  syncDate:row=>{
   if(!user.slot)return
   refreshId++
   firstMemory=row?{date:row.date}:null
-  note.hidden=false;paintKeepsake()
+  note.hidden=false;paintKeepsake();paintReminder()
  }
 })})
 on('#nowPlaying',()=>tabs.open('music'))
@@ -118,7 +122,7 @@ on('#visit',async()=>{
 function home(){
  tabs.clear();dock.close();toast.textContent=''
  note.hidden=true;firstMemory=null;note.querySelector('button').textContent='';note.querySelector('button').removeAttribute('title')
- user={slot:0};player.reset();stage('home')
+ user={slot:0};reminderId++;occasions=[];plans=[];paintReminder();player.reset();stage('home')
 }
 async function leave(){
  if(!tabs.canLeave())return
@@ -126,11 +130,12 @@ async function leave(){
 }
 on('.back',leave);on('#homeBtn',leave)
 function boot(){
+ paintReminder()
  stage('boot')
  openComputer(!!user.slot,()=>{
   identity()
   stage('desk');dock.draw()
-  refreshKeepsake()
+  refreshKeepsake();refreshReminder()
  })
 }
 function identity(){
@@ -144,7 +149,7 @@ function identity(){
 }
 function clock(){$('time').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 clock();setInterval(clock,20000)
-$('.icons').innerHTML=Object.keys(apps).map(k=>'<button data-k="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
+$('.icons').innerHTML=Object.keys(apps).filter(k=>k!=='calendar').map(k=>'<button data-k="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
 for(const btn of all('[data-k]'))btn.onclick=run(()=>tabs.open(btn.dataset.k))
 
 // One private Timeline milestone drives the optional counter on both partners' devices.
@@ -168,6 +173,36 @@ const messages=[
  'I can’t wait for our next hello.'
 ]
 let firstMemory=null,refreshId=0
+const tile=$('#calendarTile')
+let reminderId=0,occasions=[],plans=[],lastDay='',lastCheck=0
+function paintReminder(){
+ const day=lastDay=today()
+ tile.querySelector('b').textContent=monthNames[Number(day.slice(5,7))-1].slice(0,3)
+ tile.querySelector('em').textContent=Number(day.slice(-2))
+ const items=firstMemory?[...plans,{...firstMemory,kind:'timeline',id:firstDay}]:plans
+ const upcoming=user.slot?buildCalendar(items,occasions,firstDay,day,true).upcoming:[]
+ const next=upcoming[0]
+ const others=next?upcoming.filter(i=>i.when===next.when).length-1:0
+ const caption=next?countdown(next.when,day)+' · '+next.title+(others?' + '+others+' more':''):dayLabel(day,{weekday:'long',month:'long',day:'numeric'})
+ tile.querySelector('small').textContent=caption
+ tile.title=caption
+ tile.setAttribute('aria-description',caption)
+ tile.classList.toggle('due',next?.when===day)
+}
+async function refreshReminder(){
+ const partner=user,ticket=++reminderId
+ lastCheck=Date.now()
+ if(!partner.slot||demo)return
+ const [a,b]=await Promise.allSettled([api('occasions'),api('reminders',{day:today()})])
+ if(partner!==user||ticket!==reminderId)return
+ if(a.status==='fulfilled')occasions=a.value
+ if(b.status==='fulfilled')plans=b.value
+ paintReminder()
+}
+setInterval(()=>{
+ if(document.hidden||$('#desk').hidden||$('#desk').inert)return
+ if(lastDay!==today()||Date.now()-lastCheck>300000){paintReminder();refreshReminder()}
+},15000)
 function paintKeepsake(){
  if(!user.slot||note.hidden)return
  const now=new Date()
@@ -189,11 +224,13 @@ async function refreshKeepsake(){
   if(request!==refreshId||user!==partner||$('#desk').hidden)return
   firstMemory=memory
   note.hidden=false
-  paintKeepsake()
+  paintKeepsake();paintReminder()
  }catch{/* A network interruption must not prevent the desktop opening. */}
 }
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&!$('#desk').hidden&&!$('#desk').inert&&user.slot)refreshKeepsake()
+ if(!document.hidden&&!$('#desk').hidden&&!$('#desk').inert){
+  paintReminder();refreshReminder();if(user.slot)refreshKeepsake()
+ }
 })
 setInterval(paintKeepsake,15000)
 on('.keepsake button',()=>{

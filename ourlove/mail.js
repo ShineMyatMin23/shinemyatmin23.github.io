@@ -65,7 +65,7 @@ export function openMail({pane,win,esc,today,date,notify,api,media,slot,stopSoun
   const data=await api('mail',{kind})
   return data.filter(r=>r.kind===kind&&(slot||r.shared===true)&&(!r.waiting||slot&&r.sender===slot)).sort(byNewest)
  }
- async function start(type,selected){
+ async function start(type,selected,wish){
   kind=type;voice=kind==='voice';heading=voice?'Voice memos':'Letters'
   fromStory=!!selected
   const ticket=generation
@@ -78,11 +78,23 @@ export function openMail({pane,win,esc,today,date,notify,api,media,slot,stopSoun
     if(row){viewRows=[row];return read(0)}
     return backToStory()
    }
+   if(wish&&slot&&!voice){
+    compose()
+    const f=$('form').elements
+    f.title.value=wish.title
+    if(wish.day>today()){
+     f.schedule.checked=true
+     f.deliver.value=wish.day+'T09:00'
+     f.schedule.onchange()
+    }
+    f.title.dispatchEvent(new window.Event('input',{bubbles:true}))
+    return
+   }
    inbox()
   }catch(err){
    if(!alive||ticket!==generation)return
    render(heading,'<div class="book-blank">Couldn’t open your messages.<br><button class="leaf" id="retry">Try again</button></div>')
-   on('#retry',()=>start(type,selected));notify(err)
+   on('#retry',()=>start(type,selected,wish));notify(err)
   }
  }
  async function reload(){

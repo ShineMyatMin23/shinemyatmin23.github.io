@@ -1,4 +1,4 @@
-import {apps,icon} from './icons.js?v=9'
+import {apps,icon} from './icons.js?v=10'
 
 // Keep the original forms and listeners for each folder. Only one panel is
 // mounted at a time, so each editor's labels and IDs refer to its own fields.
@@ -114,7 +114,7 @@ export function createTabs({spawn,notify,changed}){
   tab.panel=spawn(key,win,open,(kind)=>{
    for(const other of tabs.values()){
     if(other===tab)continue
-    if(other.key==='timeline'||!kind||other.key===kind||kind==='photo'&&other.key==='map')other.stale=true
+    if(other.key==='calendar'||other.key==='timeline'||!kind||other.key===kind||kind==='photo'&&other.key==='map')other.stale=true
    }
   })
   rail.append(button)
