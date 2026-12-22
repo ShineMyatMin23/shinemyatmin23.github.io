@@ -1,10 +1,10 @@
 import {createTabs} from './tabs.js?v=2'
-import {createFolder} from './folders.js?v=2'
+import {createFolder} from './folders.js?v=3'
 import {createDock} from './dock.js?v=1'
 import {createPlayer} from './player.js?v=1'
 import {openComputer} from './computer.js?v=10'
 import {apps,icon} from './icons.js?v=9'
-import {api,cloud} from './store.js?v=8'
+import {api,cloud} from './store.js?v=9'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const win=$('#win'),pane=$('#pane'),toast=$('#toast')
 const demo=!!document.querySelector('meta[name=demo]')

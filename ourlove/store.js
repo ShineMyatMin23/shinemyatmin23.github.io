@@ -59,6 +59,7 @@ export async function api(op,p={}){
   if(check(await db.auth.getSession()).session)check(await db.auth.signOut({scope:'local'}))
   return true
  }
+ if(op==='play')return check(await db.rpc('love_play',{activity:p.activity,pick:p.pick??null,rev:p.rev??null}))
  if(op==='game'){
   if(p.index===undefined)return check(await db.from('love_game').select('version,board,turn').single())
   return check(await db.rpc('love_move',{pos:p.index,rev:p.version}))

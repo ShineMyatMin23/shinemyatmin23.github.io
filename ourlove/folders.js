@@ -4,11 +4,10 @@ import {apps} from './icons.js?v=9'
 // to this particular window even while a different folder is in front.
 export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,player,dock,firstDay,syncDate,request,alertUser}){
  const pane=win.querySelector('#pane')
- const $=s=>win.querySelector(s),all=s=>[...win.querySelectorAll(s)]
- let alive=true,screen=0,gameTimer,book,storyPosition
+ const $=s=>win.querySelector(s)
+ let alive=true,screen=0,book,storyPosition
  const notify=msg=>{if(alive&&win.isConnected)alertUser(msg)}
  const run=fn=>async e=>{try{if(alive)return await fn(e)}catch(err){notify(err)}}
- function on(s,fn){const el=$(s);if(el)el.onclick=run(fn)}
  async function api(op,args){
   const data=await request(op,args)
   if(alive&&(op==='save'||op==='delete'))invalidate(args.item?.kind)
@@ -17,7 +16,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  function cleanup(){
   book?.dispose();book=null
   win.classList.remove('photo-book','story-book','story-detail','postbox','post-page')
-  clearInterval(gameTimer);screen++
+  screen++
  }
  function show(title,html,small=false){
   cleanup()
@@ -90,36 +89,17 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   if(r.kind==='music')return songs(r)
   return notebook(r.kind,r)
  }
- function game(){
-  const marks=['','♥','★']
-  let online=!!user.slot&&!demo,board='.........',turn=1,version=-1,done=false
-  show('Hearts & stars','<p class="fine">Take turns placing a heart or a star. Get three in a row to win.</p>'+
-  (user.slot&&!demo?'<div class="row"><button id="mode" class="link">Play on one screen</button></div>':'<p class="fine">Two players on this screen</p>')+
-  '<strong id="turn"></strong><div class="board"></div><button class="btn" id="again">New round</button>',true)
+ async function game(){
+  show(apps.game,'<p>Opening…</p>')
   const ticket=screen
-  function paint(){
-   const match=['012','345','678','036','147','258','048','246'].find(l=>board[l[0]]!=='.'&&[...l].every(i=>board[i]===board[l[0]]))
-   done=match||!board.includes('.')
-   $('#turn').textContent=match?marks[board[match[0]]]+' wins!':done?'A draw!':online?(turn===user.slot?'Your turn ':'Partner’s turn ')+marks[turn]:marks[turn]+' to play'
-   $('.board').innerHTML=[...board].map((v,i)=>'<button data-n="'+i+'" data-v="'+v+'" aria-label="Square '+(i+1)+' '+(marks[v]||'empty')+'" '+(done||v!=='.'||online&&turn!==user.slot?'disabled':'')+'>'+(marks[v]||'')+'</button>').join('')
-   for(const b of all('[data-n]'))b.onclick=run(()=>move(Number(b.dataset.n)))
-  }
-  async function move(index){
-   if(online){
-    const g=await api('game',{index,version})
-    if(ticket!==screen||!online||g.version<=version)return
-    board=g.board;turn=g.turn;version=g.version
-   }else if(index===-1){board='.........';turn=1}
-   else if(index!==undefined&&!done&&board[index]==='.'){board=board.slice(0,index)+turn+board.slice(index+1);turn=3-turn}
-   paint()
-  }
-  on('#mode',()=>{online=!online;version=-1;$('#mode').textContent=online?'Play on one screen':'Play across devices';return move(online?undefined:-1)})
-  on('#again',()=>{if(!online||done||confirm('Reset the shared board for both players?'))return move(-1)})
-  gameTimer=setInterval(()=>{if(online&&win.isConnected&&document.visibilityState==='visible')move().catch(notify)},2200)
-  return move()
+  const {openPlay}=await import('./play.js?v=1')
+  if(ticket!==screen||!win.open)return
+  book=openPlay({pane,win,api,notify,esc,slot:demo?0:user.slot})
+  await book.start()
  }
 
  async function resume(options,stale){
+  if(key==='game')return book?.resume?.()
   if($('form'))return
   if((key==='photo'||key==='map')&&(options.focus||options.album))return folder(key,options)
   if(key==='note'||key==='plans')return book?.resume?.(stale)
@@ -130,7 +110,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
    storyPosition.scroll=win.scrollTop
    return timeline(storyPosition)
   }
-  if(key==='game'||$('#edit')||$('.story-page')||$('.lightbox')||$('.letter-sheet')||$('.story-search'))return
+  if($('#edit')||$('.story-page')||$('.lightbox')||$('.letter-sheet')||$('.story-search'))return
   if(key==='music')return book?.refresh?.()
   if(key==='photo'||key==='map')return book?.reload?.()
   return folder(key)
