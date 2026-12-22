@@ -22,7 +22,7 @@ export async function api(op,p={}){
   if(op==='reminders')return (await api('list')).filter(r=>r.kind==='plans'&&r.stage==='planned'&&r.date>=p.day)
   if(op==='songs')return (await api('list')).filter(row=>row.kind==='music')
   if(op==='audio')return api('media',p)
-  if(op==='save'&&p.media instanceof Blob)p={...p,media:await dataURL(p.media)}
+  if((op==='save'||op==='chat')&&p.media instanceof Blob)p={...p,media:await dataURL(p.media)}
   if(!['127.0.0.1','localhost'].includes(location.hostname)){
    if(op==='logout')return true
    if(op==='list')return []
@@ -61,6 +61,21 @@ export async function api(op,p={}){
   return true
  }
  if(op==='watch')return check(await db.rpc('love_watch',{command:p.command}))
+ if(op==='chatAudio'){
+  if(!/^chat\/[12]\/[0-9a-f-]{36}$/.test(p.id))throw Error('Invalid voice clip.')
+  return dataURL(check(await db.storage.from('memories').download(p.id)))
+ }
+ if(op==='chat'){
+  const {command,slot,media}=p
+  if(command.action==='send'&&command.kind==='voice'){
+   if(!media?.type?.startsWith('audio/')||!media.size||media.size>16000000)throw Error('Check your audio file.')
+   const path='chat/'+slot+'/'+command.nonce
+   const {error}=await db.storage.from('memories').upload(path,media,{contentType:media.type,cacheControl:'0',upsert:false})
+   // A retry may already have uploaded this exact clip. Never overwrite it.
+   if(error&&String(error.statusCode)!=='409'&&!/already exists|duplicate/i.test(error.message||''))throw error
+  }
+  return check(await db.rpc('love_chat',{command}))
+ }
  if(op==='play')return check(await db.rpc('love_play',{activity:p.activity,pick:p.pick??null,rev:p.rev??null}))
  if(op==='favorite'){
   if(p.kind==='birthday'||p.kind==='anniversary'){

@@ -1,8 +1,8 @@
-import {apps,icon} from './icons.js?v=12'
+import {apps,icon} from './icons.js?v=13'
 
 // Keep the original forms and listeners for each folder. Only one panel is
 // mounted at a time, so each editor's labels and IDs refer to its own fields.
-export function createTabs({spawn,notify,changed}){
+export function createTabs({spawn,notify,changed,allowed=()=>true}){
  const $=s=>document.querySelector(s),login=$('#win'),template=login.cloneNode(true)
  const nav=$('#openTabs'),rail=$('#folderTabs'),desktop=$('#desktopTab'),desk=$('#desk')
  const menu=$('#folderPicker'),plus=$('#launcher'),surface=$('#surface')
@@ -21,7 +21,7 @@ export function createTabs({spawn,notify,changed}){
   plus.setAttribute('aria-expanded',String(show))
   menu.hidden=!show
   if(show){
-   menu.innerHTML=Object.keys(apps).map(k=>'<button data-launch="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
+   menu.innerHTML=Object.keys(apps).filter(allowed).map(k=>'<button data-launch="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
    for(const b of menu.querySelectorAll('button')){
     b.classList.toggle('opened',tabs.has(b.dataset.launch))
     b.onclick=()=>open(b.dataset.launch)
@@ -86,7 +86,7 @@ export function createTabs({spawn,notify,changed}){
  }
  function close(tab,force=false){
   if(!tabs.has(tab.key)||tab!==current||(!force&&locked()))return
-  if(!force&&tab.dirty&&tab.win.contains(tab.dirty)&&!confirm('Close this tab and discard the unsaved draft?'))return
+  if(!force&&hasDraft(tab)&&!confirm('Close this tab and discard the unsaved draft?'))return
   showDesk(force)
   discard(tab)
   paint()
@@ -124,13 +124,13 @@ export function createTabs({spawn,notify,changed}){
   return tab
  }
  async function open(key,options={}){
-  if(!Object.hasOwn(apps,key)||desk.hidden||locked())return
+  if(!Object.hasOwn(apps,key)||!allowed(key)||desk.hidden||locked())return
   launcher(false)
   if(current?.key===key){
    if(key==='search'&&options.focus)return current.panel.resume(options,false)
    current.win.focus({preventScroll:true});return
   }
-  returnFocus=key==='search'?$('#quickFind'):desk.querySelector('[data-k="'+key+'"]')
+  returnFocus=key==='chat'?$('#messages'):key==='search'?$('#quickFind'):desk.querySelector('[data-k="'+key+'"]')
   const existing=tabs.get(key)
   park()
   login.remove()
@@ -166,9 +166,10 @@ export function createTabs({spawn,notify,changed}){
   if(!menu.hidden){launcher(false);plus.focus()}
   else if(current)showDesk()
  })
+ function hasDraft(t){return t.panel.hasDraft?.()||!!(t.dirty&&t.win.contains(t.dirty))}
  function canLeave(){
   if(locked())return false
-  const drafts=[...tabs.values()].some(t=>t.dirty&&t.win.contains(t.dirty))
+  const drafts=[...tabs.values()].some(hasDraft)
   return !drafts||confirm('Leave Our Love and discard unsaved drafts in your open tabs?')
  }
  function clear(){

@@ -1,10 +1,11 @@
-import {createTabs} from './tabs.js?v=6'
-import {createFolder} from './folders.js?v=9'
+import {createTabs} from './tabs.js?v=7'
+import {createFolder} from './folders.js?v=10'
+import {createInbox} from './messenger.js?v=1'
 import {createDock} from './dock.js?v=1'
 import {createPlayer} from './player.js?v=1'
 import {openComputer} from './computer.js?v=10'
-import {apps,icon} from './icons.js?v=12'
-import {api,cloud} from './store.js?v=12'
+import {apps,icon} from './icons.js?v=13'
+import {api,cloud} from './store.js?v=13'
 import {buildCalendar,countdown,dayLabel,monthNames} from './dates.js?v=1'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const win=$('#win'),pane=$('#pane'),toast=$('#toast')
@@ -23,7 +24,9 @@ function on(s,fn){const el=$(s);if(el)el.onclick=run(fn)}
 const player=createPlayer({audio:$('#track'),sound:$('#sound'),badge:$('#nowPlaying'),notify,
  load:r=>api('audio',{id:r.id,path:r.mediaPath})})
 const dock=createDock({player,openMusic:()=>tabs.open('music')})
-const tabs=createTabs({notify,changed:dock.draw,spawn:(key,win,open,invalidate)=>createFolder({
+const inbox=createInbox({api,open:()=>tabs.open('chat')})
+const tabs=createTabs({notify,changed:dock.draw,allowed:key=>key!=='chat'||!!user.slot&&!demo,spawn:(key,win,open,invalidate)=>createFolder({
+ inbox,
  key,win,open,invalidate:kind=>{
   invalidate(kind)
   if(!kind||['plans','calendar','timeline'].includes(kind))refreshReminder()
@@ -120,6 +123,7 @@ on('#visit',async()=>{
  user={slot:0};boot()
 })
 function home(){
+ inbox.stop()
  tabs.clear();dock.close();toast.textContent=''
  note.hidden=true;firstMemory=null;note.querySelector('button').textContent='';note.querySelector('button').removeAttribute('title')
  user={slot:0};reminderId++;occasions=[];plans=[];paintReminder();player.reset();stage('home')
@@ -135,6 +139,7 @@ function boot(){
  openComputer(!!user.slot,()=>{
   identity()
   stage('desk');dock.draw()
+  if(user.slot&&!demo)inbox.start()
   refreshKeepsake();refreshReminder()
  })
 }
@@ -149,7 +154,7 @@ function identity(){
 }
 function clock(){$('time').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 clock();setInterval(clock,20000)
-$('.icons').innerHTML=Object.keys(apps).filter(k=>!['calendar','search','cinema'].includes(k)).map(k=>'<button data-k="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
+$('.icons').innerHTML=Object.keys(apps).filter(k=>!['calendar','search','cinema','chat'].includes(k)).map(k=>'<button data-k="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
 for(const btn of all('[data-k]'))btn.onclick=run(()=>tabs.open(btn.dataset.k))
 on('#quickFind',()=>tabs.open('search',{focus:true}))
 document.addEventListener('keydown',e=>{

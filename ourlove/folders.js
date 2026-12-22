@@ -1,8 +1,9 @@
-import {apps} from './icons.js?v=12'
+import {apps} from './icons.js?v=13'
+import {openMessages} from './messenger.js?v=1'
 
 // One controller per tab. Async loads, game timers and editor callbacks belong
 // to this particular window even while a different folder is in front.
-export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,player,dock,firstDay,syncDate,request,alertUser}){
+export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,player,dock,firstDay,syncDate,request,alertUser,inbox}){
  const pane=win.querySelector('#pane')
  const $=s=>win.querySelector(s)
  let alive=true,screen=0,book,storyPosition
@@ -69,6 +70,11 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   await book.start(selected,focusId)
  }
  async function folder(kind,options={}){
+  if(kind==='chat'&&user.slot&&!demo){
+   show(apps.chat,'')
+   book=openMessages({pane,win,api,inbox,slot:user.slot,stopSound:dock.stopSound})
+   return book.start()
+  }
   if(kind==='cinema'){
    show(apps.cinema,'<p>Opening…</p>')
    const ticket=screen
@@ -129,6 +135,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  }
 
  async function resume(options,stale){
+  if(key==='chat')return book?.resume()
   if(key==='cinema')return book?.resume(options,stale)
   if(key==='game')return book?.resume?.()
   if(key==='calendar')return book?.resume?.(stale)
@@ -157,5 +164,5 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   if(key==='photo'||key==='map')return book?.reload?.()
   return folder(key)
  }
- return {start:options=>folder(key,options),resume,suspend(){book?.suspend?.()},dispose(){alive=false;cleanup()}}
+ return {start:options=>folder(key,options),resume,hasDraft:()=>book?.hasDraft?.(),suspend(){book?.suspend?.()},dispose(){alive=false;cleanup()}}
 }
