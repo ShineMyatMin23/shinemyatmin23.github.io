@@ -92,7 +92,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  async function game(){
   show(apps.game,'<p>Opening…</p>')
   const ticket=screen
-  const {openPlay}=await import('./play.js?v=1')
+  const {openPlay}=await import('./play.js?v=2')
   if(ticket!==screen||!win.open)return
   book=openPlay({pane,win,api,notify,esc,slot:demo?0:user.slot})
   await book.start()

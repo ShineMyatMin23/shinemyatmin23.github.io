@@ -180,6 +180,7 @@ export function openPlay({win,pane,api,slot,notify,esc}){
   const latest=fresh?[...board].findIndex((v,i)=>v!=='.'&&prior.game.board[i]==='.'): -1
   prior={online,key:k,game}
   const edited=board.includes('1')||board.includes('2')
+  const nextStarter=board.replaceAll('.','').length%2?turn:3-turn
   const msg=end?(end.winner?names[end.winner]+' wins!':'It’s a draw!'):online?(active?'Your turn':'Partner’s turn'):names[turn]+'’s turn'
   const cells=[...board].map((value,i)=>{
    const chip=Number(value)||0
@@ -201,7 +202,7 @@ export function openPlay({win,pane,api,slot,notify,esc}){
    <section class="match-panel">
     <small class="game-title">${modes[k]}</small>
     <h2 id="turn" role="status">${piece(end?end.winner:turn)}${msg}</h2>
-    <p>${end?(end.winner?'A point for '+names[end.winner]+'. ':'')+'The other player starts the next round.':
+    <p>${end?(end.winner?'A point for '+names[end.winner]+'. ':'')+names[nextStarter]+' starts the next round.':
       three?'Choose an empty square. Line up three across, down or diagonally.':'Tap a column to drop a piece. Line up four across, down or diagonally.'}</p>
     ${tally(s.scores[k])}
     <button id="again" class="leaf ${end?'solid':''}" ${edited?'':'disabled'}>${glyph('again')}${end?'New round':'Restart round'}</button>
@@ -241,7 +242,10 @@ export function openPlay({win,pane,api,slot,notify,esc}){
     body+=`<div class="quiz-summary">${last?`<strong>${q.hits} of 5 matches</strong>`:''}
      <button class="leaf solid" id="nextCard" ${ready?'disabled':''}>${ready?'Waiting for partner…':nextName+' →'}</button></div>`
    }else{
-    body+=`<small>${waiting?'Waiting for your partner to answer…':online?'Both choices appear once you’ve answered together.':'Pick one, then pass the phone.'}</small>`
+    const hint=waiting?'Waiting for your partner to answer…':
+     online?'Both choices appear after you both answer.':
+     actor===1?'Pick one, then pass the phone.':'Pick one to reveal both answers.'
+    body+=`<small>${hint}</small>`
    }
   }
   $('#playArea').innerHTML=`<div class="quiz-page">
