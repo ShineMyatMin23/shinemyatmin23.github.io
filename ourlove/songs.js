@@ -56,7 +56,7 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,dock,partne
   pane.innerHTML=html
   win.scrollTop=0
  }
- async function start(selected){
+ async function start(selected,focusId){
   fromStory=!!selected
   try{
    const results=await api('songs')
@@ -67,8 +67,8 @@ export function openSongs({pane,win,esc,date,today,api,notify,player,dock,partne
    if(!alive)return
    problem=true
   }
-  const row=rows.find(r=>r.id===selected?.id)
-  if(selected&&!row&&!problem)notify('That song is no longer in the collection.')
+  const row=rows.find(r=>r.id===(selected?.id||focusId))
+  if((selected||focusId)&&!row&&!problem)notify('That song is no longer in the collection.')
   library(row||rows.find(r=>r.id===dock.linked?.id))
  }
  async function write(fn){

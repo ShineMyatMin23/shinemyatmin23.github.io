@@ -61,6 +61,18 @@ export async function api(op,p={}){
   return true
  }
  if(op==='play')return check(await db.rpc('love_play',{activity:p.activity,pick:p.pick??null,rev:p.rev??null}))
+ if(op==='favorite'){
+  if(p.kind==='birthday'||p.kind==='anniversary'){
+   const saved=check(await db.from('love_occasions').update({favorite:p.wanted}).eq('id',p.id).eq('kind',p.kind).select('id').maybeSingle())
+   if(!saved)throw Error('Date unavailable. Refresh your search.')
+  }else check(await db.rpc('love_favorite',{entry:p.id,wanted:p.wanted}))
+  return true
+ }
+ if(op==='spotlight'){
+  const table=db.from('love_spotlight')
+  if(!p.id)return check(await table.select('entry,token').eq('id',1).maybeSingle())
+  return check(await table.upsert({id:1,entry:p.id,token:crypto.randomUUID()}).select('entry,token').single())
+ }
  if(op==='game'){
   if(p.index===undefined)return check(await db.from('love_game').select('version,board,turn').single())
   return check(await db.rpc('love_move',{pos:p.index,rev:p.version}))

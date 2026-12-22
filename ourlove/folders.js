@@ -1,4 +1,4 @@
-import {apps} from './icons.js?v=10'
+import {apps} from './icons.js?v=11'
 
 // One controller per tab. Async loads, game timers and editor callbacks belong
 // to this particular window even while a different folder is in front.
@@ -12,6 +12,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   const data=await request(op,args)
   if(alive&&(op==='save'||op==='delete'))invalidate(args.item?.kind)
   if(alive&&(op==='saveOccasion'||op==='removeOccasion'))invalidate('calendar')
+  if(alive&&op==='favorite'&&args.kind==='photo')invalidate('photo')
   return data
  }
  function cleanup(){
@@ -43,7 +44,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  async function photos(kind,selected,options={}){
   show(apps[kind],'<p>Opening…</p>')
   const ticket=screen
-  const {openBook}=await import('./photo-book.js?v=2')
+  const {openBook}=await import('./photo-book.js?v=3')
   if(ticket!==screen||!win.open)return
   book=openBook({pane,win,esc,today,date,notify,api,media,partner:!!user.slot,
    open,options,timeline:run(()=>backTo('timeline'))})
@@ -58,17 +59,18 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
    backToStory:()=>backTo('timeline')})
   await book.start(kind,selected,options.wish)
  }
- async function songs(selected){
+ async function songs(selected,focusId){
   show(apps.music,'<p>Opening…</p>')
   const ticket=screen
-  const {openSongs}=await import('./songs.js?v=2')
+  const {openSongs}=await import('./songs.js?v=3')
   if(ticket!==screen||!win.open)return
   book=openSongs({pane,win,esc,date,today,api,notify,player,dock,partner:!!user.slot,
    backToStory:()=>backTo('timeline')})
-  await book.start(selected)
+  await book.start(selected,focusId)
  }
  async function folder(kind,options={}){
-  if(kind==='music')return songs()
+  if(kind==='music')return songs(null,options.songId)
+  if(kind==='search')return search(options)
   if(kind==='letter'||kind==='voice')return mailbox(kind,null,options)
   if(kind==='calendar')return calendar()
   if(kind==='game')return game()
@@ -91,6 +93,15 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   if(r.kind==='music')return songs(r)
   return notebook(r.kind,r)
  }
+ async function search(options){
+  show(apps.search,'<p>Opening…</p>')
+  const ticket=screen
+  const {openSearch}=await import('./search.js?v=1')
+  if(ticket!==screen||!win.open)return
+  book=openSearch({pane,win,api,notify,esc,date,today,open,firstDay,media,
+   partner:!!user.slot,stopSound:dock.stopSound})
+  await book.start(options.focus)
+ }
  async function calendar(){
   show(apps.calendar,'<p>Opening…</p>')
   const ticket=screen
@@ -112,6 +123,11 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  async function resume(options,stale){
   if(key==='game')return book?.resume?.()
   if(key==='calendar')return book?.resume?.(stale)
+  if(key==='search')return book?.resume?.(stale,options.focus)
+  if((key==='music'&&options.songId)||(key==='photo'&&options.photoId)){
+   if($('form'))return notify('Your draft is still open. Finish it first to see this memory.')
+   return folder(key,options)
+  }
   if(key==='letter'&&options.wish){
    if($('form'))return notify('You have a letter in progress. Finish it first to start a new one.')
    return mailbox(key,null,options)
@@ -126,6 +142,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
    storyPosition.scroll=win.scrollTop
    return timeline(storyPosition)
   }
+  if((key==='photo'||key==='map')&&$('.lightbox'))return book?.reload?.()
   if($('#edit')||$('.story-page')||$('.lightbox')||$('.letter-sheet')||$('.story-search'))return
   if(key==='music')return book?.refresh?.()
   if(key==='photo'||key==='map')return book?.reload?.()

@@ -26,8 +26,9 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
  const title=win.querySelector('.bar strong')
  const cache=new Map()
  let alive=true,ticket=0,view,observer,moveKeys,rows=[],mode='all',album='',search='',mapReturn=null
- let busy=false
+ let busy=false,reading
  function reset(){
+  reading=null
   ticket++
   view?.dispose();view=null
   observer?.disconnect()
@@ -109,6 +110,11 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
    if(!alive)return
    if(kind==='map')return map(options.focus)
    if(options.album)album=options.album
+   if(options.photoId){
+    const row=rows.find(r=>r.id===options.photoId)
+    if(row)return viewer(row,rows,library,'Photos')
+    notify('That photo is no longer available.')
+   }
    if(selected){
     const row=rows.find(r=>r.id===selected.id)
     if(row)return viewer(row,[row],timeline,'Timeline')
@@ -234,6 +240,7 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
      ${partner?'<button id="del" class="plain">Delete photo</button>':''}
     </article>
    </div><div class="page-number">${index+1} / ${list.length}</div>`)
+  reading={id:row.id,list,back,label}
   loadImage($('.picture'),row)
   const turn=step=>{if(list.length>1)viewer(list[(index+step+list.length)%list.length],list,back,label)}
   on('#prev',()=>turn(-1));on('#next',()=>turn(1));on('#list',back)
@@ -401,7 +408,11 @@ export function openBook({win,pane,partner,esc,api,media,timeline,today,date,not
   const current=ticket,scroll=win.scrollTop
   await refresh()
   if(!alive||ticket!==current)return
-  if(mapReturn)map()
+  const photo=reading&&rows.find(r=>r.id===reading.id)
+  if(photo){
+   const fresh=new Map(rows.map(r=>[r.id,r]))
+   viewer(photo,reading.list.map(r=>fresh.get(r.id)).filter(Boolean),reading.back,reading.label)
+  }else if(mapReturn)map()
   else library()
   win.scrollTop=scroll
  }

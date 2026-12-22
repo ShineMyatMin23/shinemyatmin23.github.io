@@ -1,4 +1,4 @@
-import {apps,icon} from './icons.js?v=10'
+import {apps,icon} from './icons.js?v=11'
 
 // Keep the original forms and listeners for each folder. Only one panel is
 // mounted at a time, so each editor's labels and IDs refer to its own fields.
@@ -99,7 +99,7 @@ export function createTabs({spawn,notify,changed}){
   button.setAttribute('role','tab')
   button.setAttribute('aria-label',apps[key])
   button.title=apps[key]
-  button.innerHTML=icon(key)+'<span>'+(key==='calendar'?'Calendar':apps[key])+'</span>'
+  button.innerHTML=icon(key)+'<span>'+(key==='calendar'?'Calendar':key==='search'?'Search':apps[key])+'</span>'
   button.onclick=()=>open(key)
   win.querySelector('.minimize').onclick=showDesk
   win.querySelector('#close').onclick=()=>close(tab)
@@ -114,7 +114,7 @@ export function createTabs({spawn,notify,changed}){
   tab.panel=spawn(key,win,open,(kind)=>{
    for(const other of tabs.values()){
     if(other===tab)continue
-    if(other.key==='calendar'||other.key==='timeline'||!kind||other.key===kind||kind==='photo'&&other.key==='map')other.stale=true
+    if(other.key==='search'||other.key==='calendar'||other.key==='timeline'||!kind||other.key===kind||kind==='photo'&&other.key==='map')other.stale=true
    }
   })
   rail.append(button)
@@ -124,8 +124,11 @@ export function createTabs({spawn,notify,changed}){
  async function open(key,options={}){
   if(!Object.hasOwn(apps,key)||desk.hidden||locked())return
   launcher(false)
-  if(current?.key===key){current.win.focus({preventScroll:true});return}
-  returnFocus=desk.querySelector('[data-k="'+key+'"]')
+  if(current?.key===key){
+   if(key==='search'&&options.focus)return current.panel.resume(options,false)
+   current.win.focus({preventScroll:true});return
+  }
+  returnFocus=key==='search'?$('#quickFind'):desk.querySelector('[data-k="'+key+'"]')
   const existing=tabs.get(key)
   park()
   login.remove()

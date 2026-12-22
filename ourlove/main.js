@@ -1,10 +1,10 @@
-import {createTabs} from './tabs.js?v=4'
-import {createFolder} from './folders.js?v=6'
+import {createTabs} from './tabs.js?v=5'
+import {createFolder} from './folders.js?v=7'
 import {createDock} from './dock.js?v=1'
 import {createPlayer} from './player.js?v=1'
 import {openComputer} from './computer.js?v=10'
-import {apps,icon} from './icons.js?v=10'
-import {api,cloud} from './store.js?v=10'
+import {apps,icon} from './icons.js?v=11'
+import {api,cloud} from './store.js?v=11'
 import {buildCalendar,countdown,dayLabel,monthNames} from './dates.js?v=1'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const win=$('#win'),pane=$('#pane'),toast=$('#toast')
@@ -149,8 +149,15 @@ function identity(){
 }
 function clock(){$('time').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 clock();setInterval(clock,20000)
-$('.icons').innerHTML=Object.keys(apps).filter(k=>k!=='calendar').map(k=>'<button data-k="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
+$('.icons').innerHTML=Object.keys(apps).filter(k=>k!=='calendar'&&k!=='search').map(k=>'<button data-k="'+k+'">'+icon(k)+'<span>'+apps[k]+'</span></button>').join('')
 for(const btn of all('[data-k]'))btn.onclick=run(()=>tabs.open(btn.dataset.k))
+on('#quickFind',()=>tabs.open('search',{focus:true}))
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||
+  document.body.dataset.scene!=='desk'||win.open)return
+ e.preventDefault()
+ tabs.open('search',{focus:true})
+})
 
 // One private Timeline milestone drives the optional counter on both partners' devices.
 // Its fixed ID lets the existing version check protect concurrent edits.
