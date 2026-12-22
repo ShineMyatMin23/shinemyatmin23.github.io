@@ -72,9 +72,9 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
   if(kind==='cinema'){
    show(apps.cinema,'<p>Opening…</p>')
    const ticket=screen
-   const {openCinema}=await import('./cinema.js?v=1')
+   const {openCinema}=await import('./cinema.js?v=2')
    if(ticket!==screen||!win.open)return
-   book=openCinema({pane,win,esc,date,api,media,partner:!!user.slot,player,dock,open})
+   book=openCinema({pane,win,esc,date,api,media,partner:!!user.slot,shared:!!user.slot&&!demo,player,dock,open})
    return book.start(options)
   }
   if(kind==='music')return songs(null,options.songId)

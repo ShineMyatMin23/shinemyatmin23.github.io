@@ -1,4 +1,5 @@
 import {tunes} from './player.js?v=1'
+import {watchTogether} from './watch.js?v=1'
 
 const glyphs={
  play:'M7 4v16l13-8Z',pause:'M6 5h3v14H6zM15 5h3v14h-3z',
@@ -32,10 +33,24 @@ export function sequence(rows,order){
  return result
 }
 
-export function openCinema({win,pane,api,partner,media,player,dock,open,esc,date}){
+export function openCinema({win,pane,api,partner,shared=false,media,player,dock,open,esc,date}){
  const $=s=>pane.querySelector(s)
  let alive=true,request=0,film=null,choices=[],songs=[],selection,trackId,speed='7',order='oldest',captions=true,loop=false
  win.classList.add('photo-book','cinema')
+ const collection=()=>choices[$('#cinemaPhotos').selectedIndex]?.rows||[]
+ const watch=partner&&shared?watchTogether({win,pane,api,collection,
+  prepare(){
+   const ids=sequence(collection(),order).map(row=>row.id)
+   return {ids,loop:loop&&ids.length>1,speed:Number(speed),song:trackId}
+  },
+  project(rows,reel,music,session){
+   player.sync(music)
+   const song=[...tunes,...music].find(t=>t.id===reel.song)
+   film=project({pane,rows,speed:reel.speed,loop:reel.loop,captions,media,date,player,dock,song,session,
+    done:()=>{film=null;session.leave();soundChoice()}})
+   return film
+  }
+ }):null
  const option=(value,name)=>'<option value="'+esc(value)+'">'+esc(name)+'</option>'
  function ticket(){
   const choice=choices[$('#cinemaPhotos').selectedIndex]
@@ -50,6 +65,7 @@ export function openCinema({win,pane,api,partner,media,player,dock,open,esc,date
   $('#cinemaStart').disabled=!n
   $('#cinemaOrder').disabled=n<2
   $('#cinemaLoop').disabled=n<2
+  watch?.draw()
  }
  function soundChoice(){
   if(!$('#cinemaSong'))return
@@ -75,9 +91,14 @@ export function openCinema({win,pane,api,partner,media,player,dock,open,esc,date
    </div>
    <p id="cinemaWarning" hidden>Starting Cinema will close the linked music player.</p>
    <p id="cinemaHelp" role="status"></p>
+   ${watch?`<div class="watch-bar">
+    <div role="status"><strong id="watchLabel">Watch together</strong><span id="watchNote"></span></div>
+    <button id="watchEnd" class="plain" hidden>End for both</button>
+    <button id="watchStart" class="leaf" disabled>Connecting…</button>
+   </div>`:''}
    <div class="cinema-actions">
     <button class="plain" id="cinemaBrowse">View photos</button>
-    <button class="leaf solid" id="cinemaStart">${icon('play')}Play slideshow</button>
+    <button class="leaf solid" id="cinemaStart">${icon('play')}${watch?'Play solo':'Play slideshow'}</button>
    </div>`
   $('#cinemaPhotos').selectedIndex=choices.findIndex(c=>c.key===selection)
   $('#cinemaPhotos').onchange=ticket
@@ -95,12 +116,15 @@ export function openCinema({win,pane,api,partner,media,player,dock,open,esc,date
   $('#cinemaStart').onclick=()=>{
    const rows=choices[$('#cinemaPhotos').selectedIndex].rows
    if(!rows.length||film||!alive)return
+   watch?.suspend()
    film=project({pane,rows:sequence(rows,order),speed:Number(speed),captions,loop:loop&&rows.length>1,
-    media,date,player,dock,song:songs.find(t=>t.id===trackId),done:()=>{film=null;soundChoice()}})
+    media,date,player,dock,song:songs.find(t=>t.id===trackId),done:()=>{film=null;soundChoice();if(alive&&win.isConnected)watch?.resume()}})
   }
   ticket();soundChoice()
+  if(win.isConnected)watch?.resume()
  }
  async function refresh(options={}){
+  watch?.suspend()
   const ticket=++request
   pane.innerHTML='<p role="status">Getting your photos…</p>'
   try{
@@ -135,20 +159,20 @@ export function openCinema({win,pane,api,partner,media,player,dock,open,esc,date
    $('button').onclick=()=>refresh(options)
   }
  }
- function suspend(){film?.close()}
+ function suspend(){film?.close();watch?.suspend()}
  return {start:refresh,suspend,
   resume(options={},stale){
    if(stale||options.album||options.favorites)return refresh(options)
    if(playing(player))trackId=player.current.id
-   soundChoice()
+   soundChoice();watch?.resume()
   },
-  dispose(){alive=false;suspend();choices=[];songs=[];win.classList.remove('cinema','photo-book')}
+  dispose(){alive=false;suspend();watch?.dispose();choices=[];songs=[];win.classList.remove('cinema','photo-book')}
  }
 }
 
 // A native modal keeps taps and keyboard focus inside the show, including on
 // phones where browser fullscreen isn't available. The audio element stays put.
-function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done}){
+function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done,session}){
  const screen=document.createElement('dialog')
  screen.className='cinema-screen'
  screen.setAttribute('aria-label','Our memory cinema')
@@ -159,6 +183,7 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
    <button id="cineSound"></button><button id="cineCC"></button><button id="cineFull"></button>
   </div>
   <div class="cine-notice" role="status"></div>
+  ${session?'<div class="cine-together" role="status"></div>':''}
   <div class="cine-transport">
    <button id="cinePrev"></button><button id="cinePlay"></button><button id="cineNext"></button>
   </div>
@@ -166,18 +191,20 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
  pane.append(screen)
  const $=s=>screen.querySelector(s)
  const stage=$('.cine-stage'),info=$('.cine-info'),progress=$('.cine-progress i'),status=$('.cine-notice')
- const duration=speed*1000,cache=new Map(),before=playing(player)&&player.current.id===song?.id
+ const duration=speed*1000,cache=new Map(),before=!session&&playing(player)&&player.current.id===song?.id
  let closed=false,serial=0,index=0,ready=false,paused=false,ended=false,failed=false
  let remain=duration,since,clock,hide,loading,down,ownFull=false,frame=null
  let wantMusic=!!song,managed=!before,changedRepeat=false,starting=false
+ let revision=0,online=true
  function soundState(){
-  const on=playing(player)
-  label($('#cineSound'),on?'sound':'silent',on?'Pause soundtrack':'Play soundtrack')
+  const on=session&&paused?wantMusic:playing(player)
+  label($('#cineSound'),on?'sound':'silent',session?(on?'Mute on this device':'Enable music on this device'):(on?'Pause soundtrack':'Play soundtrack'))
   $('#cineSound').setAttribute('aria-pressed',String(on))
   $('#cineSound').hidden=!song
  }
  function startSound(){
   if(!song||!wantMusic||closed||starting)return
+  if(session&&(!online||document.hidden))return
   if(playing(player)&&!managed)return
   if(playing(player)&&player.current.id===song.id)return
   managed=true
@@ -189,8 +216,56 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
     wantMusic=false
     status.textContent='Tap the speaker to try the music again.'
     reveal()
-   }
+   }else if(session&&!closed)alignSound()
   })
+ }
+ function alignSound(){
+  if(!session||!song||!player.active||player.current.id!==song.id||paused||!online)return
+  const audio=player.audio
+  if(!Number.isFinite(audio.duration)||!audio.duration||audio.seeking)return
+  const target=(session.current().position/1000)%audio.duration
+  if(Math.abs(audio.currentTime-target)>.8){
+   try{audio.currentTime=target}catch{/* Streaming audio may not yet be seekable. */}
+  }
+ }
+ function offline(hidden=false){
+  if(closed||!session)return
+  online=false
+  pause()
+  $('.cine-together').textContent=hidden?'Catching up…':'Reconnecting…'
+ }
+ function sync(){
+  if(closed||!session||document.hidden)return
+  const head=session.current()
+  const changed=!online||revision!==head.rev
+  online=true;revision=head.rev
+  const badge=$('.cine-together')
+  const note=head.other?(head.running?'Watching together':head.ended?'Together':'Both here · Press play'):
+   head.running?'Waiting for your partner':'Your partner can join from Cinema'
+  if(badge.textContent!==note)badge.textContent=note
+  const stopped=!head.running
+  if(changed||stopped!==paused||head.ended!==ended){
+   if(stopped&&playing(player)){starting=false;player.pause()}
+   if(!stopped&&!failed)startSound()
+  }
+  if(head.index!==index||!serial){
+   paused=stopped
+   show(head.index)
+   return
+  }
+  if(failed)return
+  if(!ready){paused=stopped;return}
+  const remaining=since==null?remain:remain-(performance.now()-since)
+  if(changed||paused!==stopped||ended!==head.ended||Math.abs(remaining-head.remain)>180||(!stopped&&since==null)){
+   freeze()
+   paused=stopped;ended=head.ended;remain=head.remain
+   progress.style.transform='scaleX('+(1-remain/duration)+')'
+   if(ended)status.textContent='The end'
+   else if(status.textContent==='The end')status.textContent=''
+   controls()
+   if(!paused){startSound();run()}
+  }
+  alignSound()
  }
  function setCC(){
   info.hidden=!captions
@@ -213,8 +288,9 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
   $('#cineNext').disabled=last&&!loop
   $('#cineNext').hidden=$('#cinePrev').hidden=rows.length===1
   label($('#cinePlay'),failed||ended?'replay':paused?'play':'pause',
-   failed?'Retry photo':ended?'Replay slideshow':paused?'Resume slideshow':'Pause slideshow')
+   failed?'Retry photo':ended?'Replay slideshow':paused?(session?'Play together':'Resume slideshow'):'Pause slideshow')
   $('.cine-top span').textContent=(index+1)+' / '+rows.length
+  if(session)soundState()
   screen.classList.toggle('finished',ended)
   if(paused||!screen.classList.contains('quiet'))reveal()
  }
@@ -231,6 +307,10 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
   progress.getBoundingClientRect()
   progress.style.transition='transform '+remain+'ms linear'
   progress.style.transform='scaleX(1)'
+  if(session){
+   clock=setTimeout(sync,remain+5)
+   return
+  }
   clock=setTimeout(()=>{
    if(index+1<rows.length||loop)show((index+1)%rows.length)
    else{
@@ -246,6 +326,14 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
   controls()
  }
  function toggle(){
+  if(session){
+   if(!online)return
+   if(failed)return show(index)
+   const head=session.current()
+   if(!head.running)startSound()
+   session.command(head.ended?0:head.position,!head.running)
+   return
+  }
   if(failed||ended){
    paused=false;startSound()
    return show(ended?0:index)
@@ -300,7 +388,11 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
    info.scrollTop=0
    status.textContent=''
    ready=true
-   controls();run()
+   if(session){
+    if(online)sync()
+    if(closed||serial!==token)return
+    controls()
+   }else{controls();run()}
    if(next>=0)load(next)
   }catch{
    if(closed||token!==serial)return
@@ -312,9 +404,12 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
  function turn(step){
   reveal()
   if((step<0?$('#cinePrev'):$('#cineNext')).disabled||rows.length===1)return
-  show((index+step+rows.length)%rows.length)
+  const target=(index+step+rows.length)%rows.length
+  if(session){
+   if(online)session.command(target*duration,session.current().running)
+  }else show(target)
  }
- function visible(){if(document.hidden&&!closed&&!paused)pause()}
+ function visible(){if(!session&&document.hidden&&!closed&&!paused)pause()}
  function close(){
   if(closed)return
   closed=true;serial++
@@ -328,7 +423,7 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
   screen.remove()
   done()
  }
- label($('#cineClose'),'close','Back to cinema')
+ label($('#cineClose'),'close',session?'Leave shared show':'Back to cinema')
  label($('#cinePrev'),'prev','Previous photo')
  label($('#cineNext'),'next','Next photo')
  $('#cineClose').onclick=close
@@ -337,6 +432,12 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
  $('#cinePlay').onclick=toggle
  $('#cineCC').onclick=()=>{captions=!captions;setCC();reveal()}
  $('#cineSound').onclick=()=>{
+  if(session&&paused){
+   wantMusic=!wantMusic
+   soundState()
+   reveal()
+   return
+  }
   managed=true;wantMusic=!playing(player)
   if(wantMusic)startSound()
   else{starting=false;player.pause()}
@@ -377,13 +478,15 @@ function project({pane,rows,speed,captions,loop,media,date,player,dock,song,done
   if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.4)turn(dx<0?1:-1)
   else if(Math.abs(dx)+Math.abs(dy)<12)reveal()
  }
- info.onpointerdown=()=>{if(!paused)pause()}
+ info.onpointerdown=()=>{if(!paused)toggle()}
  document.addEventListener('visibilitychange',visible)
  document.addEventListener('fullscreenchange',fullscreen)
  const off=player.subscribe(soundState)
  screen.showModal()
  if(dock.linked)dock.close()
- if(!song&&playing(player))player.pause()
- fullscreen();soundState();setCC();startSound();show(0)
- return {close}
+ if((session||!song)&&playing(player))player.pause()
+ fullscreen();soundState();setCC()
+ if(session)sync()
+ else{startSound();show(0)}
+ return {close,sync,offline}
 }

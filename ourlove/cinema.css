@@ -39,6 +39,40 @@
 .cinema-switches button{margin-left:auto}
 .cinema-actions{border-top:1px solid #d7c8aa;margin-top:10px;padding-top:16px;justify-content:space-between;gap:5px}
 .cinema-actions .solid{min-height:45px}
+.watch-bar{
+ display:flex;align-items:center;gap:10px;padding:10px 13px 10px 16px;margin:6px 0 12px;
+ border:1px solid #c2c8a7;border-radius:14px;background:linear-gradient(110deg,#eef0da,#faf5df)
+}
+.watch-bar>div{min-width:0;flex:1}
+.watch-bar strong{display:block;font:22px/1.2 Georgia,serif;letter-spacing:-.025em}
+.watch-bar span{display:block;font:13px/1.4 system-ui;margin-top:3px;color:#58604b}
+.watch-bar button{white-space:nowrap}
+.watch-bar #watchStart{border-color:#899773}
+.watch-live #watchStart{color:#fffbec;background:#405a3a;min-width:83px}
+.watch-live strong:before{content:'♥';font-size:.8em;color:#a55738;margin-right:7px}
+#watchEnd{font-size:13px}
+.cine-together{
+ position:absolute;inset:calc(var(--pad-t) + 5px) auto auto 50%;transform:translateX(-50%);
+ max-width:calc(100% - 340px);padding:8px 14px;width:max-content;text-align:center;
+ font:600 14px/1.35 system-ui;background:#15261cda;border:1px solid #fff5cd66;border-radius:22px;
+ transition:opacity .3s;pointer-events:none
+}
+.cine-together:before{content:'♥';margin-right:8px;color:#f7ce95}
+.cinema-screen.quiet .cine-together{opacity:0}
+@media(max-width:760px){
+ .cine-together{top:calc(var(--pad-t) + 54px);max-width:94%;font-size:13px}
+}
+@media(max-width:570px){
+ .watch-bar{flex-wrap:wrap;padding:11px;gap:8px}
+ .watch-bar>div{flex-basis:100%}
+ .watch-bar strong{font-size:20px}
+ .watch-bar #watchStart{flex:1}
+ .watch-bar #watchEnd{padding-inline:10px}
+ .watch-bar span{margin-top:2px}
+}
+@media(max-height:460px) and (orientation:landscape){
+ .cine-together{max-width:calc(100% - 305px);top:var(--pad-t);padding:5px 8px;font-size:12px}
+}
 .cinema #pane :is(#cinemaHelp,#cinemaWarning){font-size:14px;margin:9px 0;color:#77512e}
 .cine-play,.cine-pause,.cine-next,.cine-prev{fill:currentColor}
 @media(max-width:570px){

@@ -60,6 +60,7 @@ export async function api(op,p={}){
   if(check(await db.auth.getSession()).session)check(await db.auth.signOut({scope:'local'}))
   return true
  }
+ if(op==='watch')return check(await db.rpc('love_watch',{command:p.command}))
  if(op==='play')return check(await db.rpc('love_play',{activity:p.activity,pick:p.pick??null,rev:p.rev??null}))
  if(op==='favorite'){
   if(p.kind==='birthday'||p.kind==='anniversary'){
