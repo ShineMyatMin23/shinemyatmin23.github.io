@@ -1,5 +1,6 @@
 import {createTabs} from './tabs.js?v=7'
-import {createFolder} from './folders.js?v=10'
+import {createFolder} from './folders.js?v=11'
+import {deskCard,showCard,closeCard} from './anniversary.js?v=1'
 import {createInbox} from './messenger.js?v=1'
 import {createDock} from './dock.js?v=1'
 import {createPlayer} from './player.js?v=1'
@@ -123,9 +124,10 @@ on('#visit',async()=>{
  user={slot:0};boot()
 })
 function home(){
+ closeCard()
  inbox.stop()
  tabs.clear();dock.close();toast.textContent=''
- note.hidden=true;firstMemory=null;note.querySelector('button').textContent='';note.querySelector('button').removeAttribute('title')
+ note.hidden=true;firstMemory=null;$('#deskSince').textContent='';$('#deskSince').removeAttribute('title')
  user={slot:0};reminderId++;occasions=[];plans=[];paintReminder();player.reset();stage('home')
 }
 async function leave(){
@@ -159,7 +161,7 @@ for(const btn of all('[data-k]'))btn.onclick=run(()=>tabs.open(btn.dataset.k))
 on('#quickFind',()=>tabs.open('search',{focus:true}))
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||
-  document.body.dataset.scene!=='desk'||win.open)return
+  document.body.dataset.scene!=='desk'||win.open||$('#anniversaryCard')?.open)return
  e.preventDefault()
  tabs.open('search',{focus:true})
 })
@@ -168,6 +170,13 @@ document.addEventListener('keydown',e=>{
 // Its fixed ID lets the existing version check protect concurrent edits.
 const firstDay='15ab2474-8d35-4112-9c26-2565a63af913'
 const note=$('.keepsake')
+const gift=$('#ourGift')
+let celebration=null
+on('#ourGift',()=>{
+ if(!user.slot||note.hidden||$('#desk').hidden||$('#desk').inert)return
+ paintReminder()
+ showCard(celebration,today(),tabs.open)
+})
 const messages=[
  'I still get excited when your name lights up my phone.',
  'I love the way you make an ordinary day feel special.',
@@ -193,6 +202,11 @@ function paintReminder(){
  tile.querySelector('em').textContent=Number(day.slice(-2))
  const items=firstMemory?[...plans,{...firstMemory,kind:'timeline',id:firstDay}]:plans
  const upcoming=user.slot?buildCalendar(items,occasions,firstDay,day,true).upcoming:[]
+ celebration=deskCard(upcoming,day)
+ const due=celebration?.when===day
+ gift.hidden=!user.slot
+ gift.classList.toggle('celebrate',due)
+ gift.querySelector('b').textContent=!user.slot?'':due?'Open our surprise':'Preview anniversary card'
  const next=upcoming[0]
  const others=next?upcoming.filter(i=>i.when===next.when).length-1:0
  const caption=next?countdown(next.when,day)+' · '+next.title+(others?' + '+others+' more':''):dayLabel(day,{weekday:'long',month:'long',day:'numeric'})
@@ -213,7 +227,7 @@ async function refreshReminder(){
 }
 setInterval(()=>{
  if(document.hidden||$('#desk').hidden||$('#desk').inert)return
- if(lastDay!==today()||Date.now()-lastCheck>300000){paintReminder();refreshReminder()}
+ if(lastDay!==today()||Date.now()-lastCheck>300000){paintReminder();refreshReminder();if(user.slot)refreshKeepsake()}
 },15000)
 function paintKeepsake(){
  if(!user.slot||note.hidden)return
@@ -222,7 +236,7 @@ function paintKeepsake(){
  note.querySelector('span').textContent=messages[day%messages.length]
  const since=firstMemory?.date
  const minutes=since&&(day-Date.parse(since+'T00:00Z')/86400000)*1440+now.getHours()*60+now.getMinutes()
- const output=note.querySelector('button')
+ const output=$('#deskSince')
  output.textContent=!since?'Set our date':minutes<0?'Our day · '+date(since):
   Math.floor(minutes/1440)+'d '+Math.floor(minutes/60)%24+'h '+minutes%60+'m together'
  output.title=since?'Together since '+date(since)+' · Open timeline':'Set the day we got together'
@@ -245,7 +259,7 @@ document.addEventListener('visibilitychange',()=>{
  }
 })
 setInterval(paintKeepsake,15000)
-on('.keepsake button',()=>{
+on('#deskSince',()=>{
  if(!user.slot)return
  return tabs.open('timeline',{setup:!firstMemory})
 })

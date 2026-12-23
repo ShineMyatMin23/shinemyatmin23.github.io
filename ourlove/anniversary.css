@@ -1,0 +1,106 @@
+/* A little gift on the existing paper note. */
+#ourGift{
+ display:flex;align-items:center;justify-content:center;gap:7px;margin:1px auto 0;
+ min-height:40px;padding:6px 8px;border:1px solid #af945878;border-radius:24px;
+ background:#fff9e8aa;color:#73512b;font:600 12px/1.35 system-ui,sans-serif
+}
+#ourGift svg{width:18px;height:18px}
+#ourGift b{font-weight:inherit}
+#ourGift.celebrate{background:#405638;color:#fff9e4;border-color:#394e35}
+#ourGift.celebrate svg{stroke:#ffe297;transform-origin:50% 95%;animation:jubWiggle 1.85s ease 3}
+@keyframes jubWiggle{0%,32%,100%{transform:rotate(0)}8%,24%{transform:rotate(15deg)}16%{transform:rotate(-15deg)}}
+@media(max-height:595px) and (orientation:landscape){
+ #desk .keepsake{width:24vw;top:calc(var(--bar-h) + 16px);right:2%;padding-bottom:6px}
+ #ourGift{font-size:11px;gap:3px;padding-inline:5px}
+}
+@media(max-height:395px) and (orientation:landscape){
+ #desk .keepsake{font-size:12px}
+ #desk .keepsake button{margin-top:2px;min-height:35px}
+}
+
+#anniversaryCard{
+ width:min(480px,94vw);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ border-radius:27px;border:1px solid #e6d09c;background:#fff8e6;
+ color:#384d32;font:15px/1.45 system-ui,sans-serif;
+ box-shadow:0 26px 85px #13281560,0 4px 16px #0d271338;scrollbar-width:thin;
+ overscroll-behavior:contain;animation:none
+}
+#anniversaryCard::backdrop{background:#182c26a6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.jub-sheet{
+ isolation:isolate;background:linear-gradient(#fffbf01a,#fff9e890),url(paper.webp) center/cover;
+ position:relative;overflow:hidden;border-radius:inherit;text-align:center;padding-bottom:27px
+}
+.jub-sheet:after{content:'';position:absolute;inset:7px;border:1px solid #bda26892;border-radius:21px;pointer-events:none}
+#jubClose{
+ position:absolute;top:15px;right:15px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;
+ background:#fffdf1e8;color:#344e38;border:1px solid #76633755;box-shadow:0 2px 10px #1a371a18
+}
+.jub-lake{
+ position:relative;width:100%;aspect-ratio:440/268;overflow:hidden;
+ mask-image:linear-gradient(#000 0% 76%,#000b 85%,transparent 100%);
+ -webkit-mask-image:linear-gradient(#000 0% 76%,#000b 85%,transparent 100%)
+}
+.jub-lake img{position:absolute;width:190%;height:auto;max-width:none;left:-86.82%;top:-57.84%}
+.jub-lake .jub-sky{position:absolute;inset:0;width:100%;height:100%;stroke:none;overflow:visible}
+.jub-trace{filter:drop-shadow(0 0 3px #ffc75b) drop-shadow(0 1px 1px #68501d)}
+.jub-stalk,.jub-trace path{stroke-dasharray:1;stroke-dashoffset:0}
+.jub-star{filter:drop-shadow(0 0 3px #ffe5a2)}
+.jub-wave{opacity:0}
+.jub-copy{position:relative;margin:-4.2% auto 0;padding:0 25px;text-wrap:balance;overflow-wrap:anywhere}
+.jub-label{font:700 11px/1.5 system-ui;letter-spacing:.2em;text-transform:uppercase;color:#75582d}
+#jubTitle{margin:8px 0 5px;font:italic 400 clamp(33px,8.7vw,50px)/1.03 Georgia,serif;letter-spacing:-.055em}
+.jub-name{margin:9px auto 6px;font:400 22px/1.35 Georgia,serif}
+.jub-date{margin-top:10px;font:550 14px/1.4 system-ui;color:#5b6544}
+.jub-rule{display:flex;gap:10px;align-items:center;justify-content:center;margin:11px auto 9px;color:#a76738;font:19px/1 Georgia,serif}
+.jub-rule:before,.jub-rule:after{content:'';height:1px;width:55px;background:linear-gradient(90deg,transparent,#c19f65)}
+.jub-rule:after{transform:scaleX(-1)}
+.jub-copy p{margin:0 auto;font:italic clamp(18px,4.8vw,22px)/1.35 Georgia,serif;color:#4c4934;max-width:350px}
+.jub-days{margin-top:13px;font-size:13px;color:#726044}
+.jub-actions{margin:22px auto 0;padding:0 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+.jub-actions button{border-radius:28px;min-height:44px;border:1px solid #9a966f;padding:8px 19px;font:600 14px/1.3 system-ui}
+#jubReplay{display:flex;gap:6px;align-items:center;background:#fffdf4aa}
+#jubReplay svg{width:17px;height:17px}
+#jubAction{background:#405b3c;color:#fffdf4;border-color:#405b3c}
+.jub-actions button:hover,#ourGift:hover,#jubClose:hover{box-shadow:0 2px 8px #4f50272b}
+.jub-shower{pointer-events:none;position:absolute;inset:0;overflow:hidden}
+.jub-shower i{position:absolute;display:block;top:-14px;opacity:0;width:8px;height:13px;border-radius:90% 10% 85% 20%;background:var(--color)}
+@media(prefers-reduced-motion:no-preference){
+ #anniversaryCard[open]{animation:jubLift .5s cubic-bezier(.2,.7,.2,1) both}
+ .jub-stalk,.jub-trace path{animation:jubInk 1.32s .15s ease-out both}
+ .jub-leaf,.jub-flower{animation:jubBloom .66s var(--wait) cubic-bezier(.24,.88,.24,1.25) both}
+ .jub-star{animation:jubGlow 1.75s var(--wait) ease-in-out 2 both}
+ .jub-wave{animation:jubRipple 2.3s var(--wait,.3s) ease-out 2 both}
+ .jub-shower i{animation:jubFall var(--fall) var(--wait) linear both}
+ .jub-copy{animation:jubLift .82s .18s ease-out both}
+}
+@keyframes jubLift{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes jubInk{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes jubBloom{from{opacity:0;transform:rotate(-45deg) scale(0)}to{opacity:1;transform:none}}
+@keyframes jubGlow{0%,100%{opacity:0;transform:scale(.1)}45%{opacity:1;transform:scale(1.12)}}
+@keyframes jubRipple{0%{opacity:0;transform:scale(.35)}25%{opacity:.84}100%{opacity:0;transform:scale(2.8,2)}}
+@keyframes jubFall{
+ 0%{transform:translateY(0);opacity:0}
+ 14%{opacity:.96}
+ 37%{transform:translate(calc(22px * var(--sway)),105px) rotate(135deg) scaleX(.45)}
+ 72%{opacity:.85;transform:translate(calc(-13px * var(--sway)),220px) rotate(280deg)}
+ 100%{opacity:0;transform:translate(calc(35px * var(--sway)),319px) rotate(405deg) scaleX(.3)}
+}
+@media(prefers-reduced-motion:reduce){#ourGift.celebrate svg{animation:none}}
+@media(max-width:380px),(max-height:700px){
+ .jub-sheet{padding-bottom:20px}
+ .jub-actions{margin-top:13px;gap:7px}
+ .jub-actions button{padding:7px 13px;font-size:13px}
+ .jub-copy{padding:0 17px}
+ .jub-label{font-size:10px;letter-spacing:.15em}
+ .jub-rule,.jub-days,.jub-date{margin-block:7px}
+}
+@media(max-height:545px) and (min-width:580px){
+ #anniversaryCard{width:min(735px,95vw)}
+ .jub-sheet{display:grid;grid-template-columns:42% 58%;align-items:center;padding:13px}
+ .jub-lake{grid-row:1 / span 2;border-radius:50% 50% 9px 9px;width:100%}
+ .jub-copy{margin:6px 0 0}
+ .jub-actions{grid-column:2;margin-bottom:5px}
+ #jubClose{left:12px;top:12px}
+ #jubTitle{font-size:33px}
+ .jub-copy p{font-size:17px}
+}

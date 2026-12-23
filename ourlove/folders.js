@@ -119,7 +119,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
  async function calendar(){
   show(apps.calendar,'<p>Opening…</p>')
   const ticket=screen
-  const {openCalendar}=await import('./calendar.js?v=2')
+  const {openCalendar}=await import('./calendar.js?v=3')
   if(ticket!==screen||!win.open)return
   book=openCalendar({pane,win,api,notify,esc,date,today,open,firstDay,media,
    partner:!!user.slot,stopSound:dock.stopSound,syncDate})
@@ -149,6 +149,7 @@ export function createFolder({key,win,open,invalidate,user,demo,esc,date,today,p
    return mailbox(key,null,options)
   }
   if($('form'))return
+  if(key==='timeline'&&options.setup)return timeline(options)
   if((key==='photo'||key==='map')&&(options.focus||options.album))return folder(key,options)
   if(key==='note'||key==='plans')return book?.resume?.(stale)
   if(!stale)return

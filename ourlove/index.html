@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="search.css?v=1">
 <link rel="stylesheet" href="cinema.css?v=2">
 <link rel="stylesheet" href="messenger.css?v=1">
+<link rel="stylesheet" href="anniversary.css?v=1">
 <link rel="preload" href="florets.webp" as="image" media="(prefers-reduced-motion: no-preference)">
 <link rel="preload" href="posy.webp" as="image">
 <link rel="preload" href="study-tall.webp" as="image" media="(max-aspect-ratio: 9/10)" fetchpriority="low">
@@ -120,7 +121,9 @@
   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
  </button>
  <div class="icons"></div>
- <aside class="keepsake" hidden><span></span><button></button></aside>
+ <aside class="keepsake" hidden><span></span><button id="deskSince"></button>
+  <button id="ourGift" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7Q5 7 5 4A2.5 2.5 0 0 1 10 3Q11 4 12 7Q13 4 14 3A2.5 2.5 0 0 1 19 4Q19 7 12 7"/></svg><b></b></button>
+ </aside>
 </main>
 <div id="surface" hidden></div>
 <aside id="musicDock" aria-label="Music player" hidden>
@@ -136,5 +139,5 @@
 <button type="button" id="heartAlert" hidden><i aria-hidden="true">♥</i><span>Thinking of you<small>Open Messages</small></span></button>
 <div id="toast" role="status"></div>
 <audio id="track" preload="metadata"></audio>
-<script type="module" src="main.js?v=24"></script>
+<script type="module" src="main.js?v=25"></script>
 </body></html>

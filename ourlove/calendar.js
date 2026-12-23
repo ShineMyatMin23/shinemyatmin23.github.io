@@ -1,4 +1,5 @@
 import {icon} from './icons.js?v=10'
+import {showCard} from './anniversary.js?v=1'
 import {validDay,ymd,shift,changeMonth,monthNames,dayLabel,labels,buildCalendar,countdown,eventFile} from './dates.js?v=1'
 
 const symbols={
@@ -263,6 +264,7 @@ export function openCalendar({pane,win,api,media,notify,esc,today,date,open,part
    <h2 dir="auto">${esc(greeting)}</h2>
    <button class="plain" id="calFind">${glyph('save')}${date(when)}${when>=now?' · '+countdown(when,now):''}</button>
    ${birthday?cake():''}
+   ${partner&&kind==='anniversary'&&item.years?`<button id="calCard" class="leaf">${glyph('heart')}${when>today()?'Preview':'Open'} anniversary card</button>`:''}
    ${photo?'<img class="cal-full" alt="" hidden>':''}
    ${audio?'<audio controls hidden></audio>':''}
    ${audio||photo?'<small class="cal-loading" role="status">Opening…</small>':''}
@@ -275,6 +277,7 @@ export function openCalendar({pane,win,api,media,notify,esc,today,date,open,part
   </article>
   ${partner&&custom?'<button class="plain" id="calDelete">Delete yearly date</button>':''}`)
   on('#calBack',back)
+  on('#calCard',()=>{if(partner)showCard(item,today(),open)})
   on('#calFind',()=>go(when,true))
   on('#calEdit',()=>edit(item,kind))
   on('#calDelete',()=>{if(confirm('Remove this yearly date for both of you? Any letters will stay in Letters.'))return change('removeOccasion',row,selected)})
