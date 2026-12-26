@@ -44,7 +44,7 @@ all('.skills li').forEach(el=>el.insertAdjacentHTML('afterbegin',techMark(el.tex
 const repo='https://github.com/ShineMyatMin23/'
 const folder=repo+'software-projects/tree/main/'
 const projects=[
-['Hospital Management System','Web','Spring Boot · Spring Modulith · React · TypeScript','University capstone · In development','A hospital needs a patient record that can follow someone from one department to another. The challenge is keeping information consistent while limiting access to the people involved in each step.','My project partner and I mapped the workflows and designed the data model. The backend separates responsibilities into modules. The React interface uses the same patient identity across those workflows, and the backend enforces access rules.','The private demo uses synthetic data. Automated checks cover the engineering foundation as development continues.',repo+'hospital-management-system'],
+['Hospital Management System','Web','Spring Boot · Spring Modulith · React · TypeScript','University capstone','A hospital needs a patient record that can follow someone from one department to another. The challenge is keeping information consistent while limiting access to the people involved in each step.','My project partner and I mapped the workflows and designed the data model. The backend separates responsibilities into modules. The React interface uses the same patient identity across those workflows, and the backend enforces access rules.','The private demo uses synthetic data. Automated checks cover the engineering foundation as development continues.',repo+'hospital-management-system'],
 ['Library Management System','Web','Java · Spring Boot · Thymeleaf · MySQL','Application development · Coursework','A library needs to know both who has a book now and who borrowed it in the past. The catalog also has to reflect when that book is ready for another reader.','I separated books, members and loans into related records. The borrowing flow limits each member to three active loans. On return, the service records a date and updates the book’s status.','Members can see earlier loans while staff manage titles, authors, categories and availability. The repository includes the Java services and web templates.',folder+'library-management'],
 ['Dragon Shoe Management','Web','Java · Spring Boot · Thymeleaf · MySQL','Business application · Coursework','A customer orders a particular shoe size. A store in Mandalay needs to know whether that size is available, even when it has plenty of other sizes for the same design.','I modeled a product separately from its size and stock records. An order links the customer to individual items and quantities. Staff views bring together stock updates, order handling and reporting.','Staff can check which variants are available and review sales by month. The repository contains the application code and templates without customer records.',folder+'dragon-shoe'],
 ['Voting DApp','Blockchain','JavaScript · Ethers.js · MetaMask · Sepolia','Blockchain · Test network','A voter needs to know when a poll is open and which candidates are eligible before confirming a transaction.','I connected a browser interface to a Solidity voting contract through Ethers.js. It checks the selected network, reads the current voting stage and loads the candidate list. MetaMask handles confirmations.','The results view reads each candidate’s vote count. The uploaded client includes the contract interface and requires a compatible Sepolia deployment.',folder+'voting-dapp'],
@@ -62,7 +62,10 @@ const taskMark=`<span class="cover task-cover" aria-hidden="true">
     <span class="planner-row">Review notes<em>Pending</em></span>
   </span>
 </span>`
-const cover=i=>i===7?taskMark:i===6?campusMark:'<span aria-hidden="true" class="cover" style="--pos:'+(i%2*100)+'% '+Math.floor(i/2)*50+'%"></span>'
+const projectOrder=[0,6,7,5,1,2,3,4]
+const hospitalMark='<span class="hospital-mark"><svg viewBox="0 0 320 92" aria-hidden="true"><path d="M0 46h70l7-12 9 25 9-44 9 59 8-28h14m68 0h14l7-15 10 28 9-45 9 59 8-27h69"/><path class="medical-cross" d="M150 17h20v19h19v20h-19v19h-20V56h-19V36h19Z"/></svg><span>Ongoing project</span></span>'
+const survivorMark='<span class="cover survivor-cover" aria-hidden="true"><img src="media/survivor-wave.webp" alt="" width="1192" height="668" loading="lazy" decoding="async"></span>'
+const cover=i=>i===0?'<span class="cover hospital-cover">'+hospitalMark+'</span>':i===5?survivorMark:i===7?taskMark:i===6?campusMark:'<span aria-hidden="true" class="cover" style="--pos:'+(i%2*100)+'% '+Math.floor(i/2)*50+'%"></span>'
 const sourceLink=(url,label,symbol='github')=>'<a class="source" rel="noopener noreferrer" target="_blank" href="'+url+'">'+icon(symbol)+label+'</a>'
 function projectLinks(i,inside=false){
   const [title,,,,,,,url]=projects[i]
@@ -74,7 +77,7 @@ function projectLinks(i,inside=false){
 function filter(cat){
  all('.filters button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===cat))
  $('.cards').replaceChildren()
- for(const i of [0,6,7,1,2,3,4,5]){
+ for(const i of projectOrder){
   const [title,type,tech]=projects[i]
   if(cat!=='All'&&cat!==type)continue
   const box=document.createElement('article')

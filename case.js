@@ -60,19 +60,20 @@ function drawCase(i){
  activeStudy=i
  const [title,,tech,status,,implementation]=projects[i]
  const data=studies[i]
+ const hasGallery=data.pictures.length>0
  document.title=data.label+' · Shine Myat Min'
  let order=all('.project .card').map(b=>Number(b.dataset.project))
- if(order.length<2||!order.includes(i))order=[0,6,7,1,2,3,4,5]
+ if(order.length<2||!order.includes(i))order=projectOrder
  const next=order[(order.indexOf(i)+1)%order.length]
  $('#detail').innerHTML=
- '<div class="case-hero"><div class="case-intro"><div class="kicker">'+status+'</div>'+
+ '<div class="case-hero'+(!hasGallery&&i!==0?' text-only':'')+'"><div class="case-intro"><div class="kicker">'+status+'</div>'+
  '<h2 id="project-title" tabindex="-1">'+(data.slug==='taskflow'?data.label:title)+'</h2><p>'+data.intro+'</p>'+
  '<div class="case-stack">'+techBadges(tech)+'</div><div class="sources">'+projectLinks(i,true)+'</div></div>'+
- '<div class="gallery" aria-label="Project gallery" role="group">'+
+ (hasGallery?'<div class="gallery '+data.slug+'" aria-label="Project gallery" role="group">'+
  '<button id="scene-expand"><img id="scene-photo" alt=""><span>'+icon('expand')+'</span></button>'+
  '<div class="under-photo"><div class="filmstrip'+(data.pictures.length>3?' scrollable':'')+'">'+data.pictures.map(([file,label],n)=>'<button title="'+label+'" aria-label="Show '+label+'" data-slide="'+n+'"><img src="media/'+file+'" alt=""></button>').join('')+'</div>'+
  '<span id="scene-count"></span><button class="circle prev-photo" aria-label="Previous picture">'+previousIcon+'</button><button class="circle next-photo" aria-label="Next picture">'+nextIcon+'</button></div>'+
- '<div aria-live="polite" class="scene-copy"><b id="scene-name"></b><span id="scene-caption"></span></div><div class="media-type">'+data.media+'</div></div></div>'+
+ '<div aria-live="polite" class="scene-copy"><b id="scene-name"></b><span id="scene-caption"></span></div><div class="media-type">'+data.media+'</div></div>':i===0?hospitalMark:'')+'</div>'+
  '<section class="flow-section"><div class="flow-heading"><h3>Explore the workflow</h3>'+
  '<div class="path-tabs" role="group" aria-label="Choose a workflow">'+data.flows.map(([name])=>'<button>'+name+'</button>').join('')+'</div></div>'+
  '<div class="journey"><div class="flow-steps" role="group" aria-label="Workflow steps"></div>'+
@@ -82,11 +83,14 @@ function drawCase(i){
  '<div class="next-study"><button class="back-list">'+previousIcon+' Back</button><button id="case-next"><span>Next project</span>'+studies[next].label+nextIcon+'</button></div>'
  $('#case-next').onclick=()=>openStudy(next)
  $('.back-list').onclick=exitStudy
- $('.gallery .prev-photo').onclick=()=>showPhoto(photoIndex-1)
- $('.gallery .next-photo').onclick=()=>showPhoto(photoIndex+1)
- all('.filmstrip button').forEach((b,n)=>b.onclick=()=>showPhoto(n))
  const enlarge=()=>{viewerDialog.showModal();$('#image-close').focus({preventScroll:true})}
- $('#scene-expand').onclick=enlarge
+ if(hasGallery){
+  $('.gallery .prev-photo').onclick=()=>showPhoto(photoIndex-1)
+  $('.gallery .next-photo').onclick=()=>showPhoto(photoIndex+1)
+  all('.filmstrip button').forEach((b,n)=>b.onclick=()=>showPhoto(n))
+  $('#scene-expand').onclick=enlarge
+  showPhoto(0)
+ }
  let steps,step
  const selectStep=n=>{
   step=n
@@ -120,7 +124,6 @@ function drawCase(i){
  $('#next-step').onclick=()=>selectStep((step+1)%steps.length)
  all('.path-tabs button').forEach((b,n)=>b.onclick=()=>selectFlow(n))
  selectFlow(0)
- showPhoto(0)
  if(!studyDialog.open)studyDialog.showModal()
  studyDialog.scrollTop=0
  $('#project-title').focus({preventScroll:true})

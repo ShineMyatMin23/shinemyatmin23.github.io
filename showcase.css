@@ -80,6 +80,33 @@
 #step-screen svg{width:16px;height:16px}
 .cover.campus-cover{display:grid;place-items:center;background:linear-gradient(135deg,#696996,#2b2c52 70%,#181d32)}
 .campus-cover:before{display:none}
+.hospital-cover:before,.survivor-cover:before{display:none}
+.hospital-mark{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;
+ width:100%;aspect-ratio:1.5;container-type:inline-size;overflow:hidden;
+ color:#f4fffd;background:
+ linear-gradient(90deg,#cffcff0c 1px,transparent 1px) center/6.25% 9.375%,
+ linear-gradient(#cffcff0c 1px,transparent 1px) center/6.25% 9.375%,
+ radial-gradient(ellipse at 46% 5%,#30777e,transparent 76%),linear-gradient(140deg,#183e4d,#091a29);
+ box-shadow:inset 0 0 0 1px #ffffff20
+}
+.hospital-mark svg{width:100%;height:auto;stroke:#8cf1e1;stroke-width:1.6;stroke-linejoin:round;fill:none;filter:drop-shadow(0 0 5px #73ffdb55)}
+.hospital-mark .medical-cross{fill:white;stroke:white;stroke-width:3}
+.hospital-mark span{font-size:6.8cqw;line-height:1.15;font-weight:600;letter-spacing:-.04em}
+.case-hero>.hospital-mark{border-radius:16px;align-self:center;aspect-ratio:1.7}
+.cover.survivor-cover{display:grid;place-items:center;background:linear-gradient(135deg,#709d6d,#294f43 55%,#122722)}
+.survivor-cover img{width:92%;height:auto;border-radius:6px;box-shadow:0 8px 25px #05140baa}
+.shine-survivor #scene-expand{aspect-ratio:1192/668;background:#17241b}
+.shine-survivor .filmstrip img{object-fit:cover}
+.case-hero.text-only{grid-template-columns:minmax(0,1fr)}
+@media(min-width:941px){
+ .text-only .case-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:7%;align-content:start}
+ .text-only .kicker{grid-area:1/1}
+ .text-only #project-title{grid-area:2/1/4}
+ .text-only .case-intro p{grid-area:1/2;margin:0}
+ .text-only .case-stack{grid-area:2/2}
+ .text-only .sources{grid-area:3/2}
+}
 .campus-cover img{display:block;width:91%;border-radius:7px;box-shadow:0 10px 24px #08091d88;transition:transform .4s}
 @media (prefers-reduced-motion:no-preference){.card:hover .campus-cover img{transform:scale(1.035)}}
 .filmstrip button{position:relative;overflow:hidden;background:#fff;border:0 solid transparent;border-radius:6px;width:clamp(60px,5.2vw,83px);aspect-ratio:1.64;opacity:.52}

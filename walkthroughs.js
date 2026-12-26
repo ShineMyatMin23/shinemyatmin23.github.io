@@ -3,12 +3,7 @@ const studies = [
   {
     slug: 'hospital-management', label: 'Hospital Management System',
     intro: 'How can reception and clinical teams follow the same patient through a visit without creating a second record?',
-    media: 'Original UML diagrams',
-    pictures: [
-      ['seq-pat.png','Patient registration','Reception searches for a match before assigning a new patient identity.'],
-      ['act-apt.png','Appointments','The scheduling flow checks capacity again before confirming a slot.'],
-      ['act-con.png','Consultation','A clinician reviews the patient history, records findings and closes the encounter.']
-    ],
+    pictures:[],
     flows: [
       ['Register a patient', [
         ['Search','Reception looks for a patient using the details provided at check-in.'],
@@ -34,11 +29,7 @@ const studies = [
   {
     slug:'library', label:'Library Management System',
     intro:'Borrowing a book changes its availability. Returning it should preserve the reader’s borrowing history.',
-    media:'Template previews with sample loans',
-    pictures:[
-      ['loan.svg','Loan processing','The librarian selects a member and a title. The form suggests a due date seven days later.'],
-      ['return.svg','Returns','The active loan list shows who borrowed each book and when it is due.']
-    ],
+    pictures:[],
     flows:[
       ['Borrow a book',[
         ['Choose a reader','Staff select the library member and an available book.'],
@@ -57,11 +48,7 @@ const studies = [
   {
     slug:'dragon-shoe', label:'Dragon Shoe Management',
     intro:'One shoe design can be in stock in size 41 and sold out in size 42. The catalog needs to show that difference.',
-    media:'Template previews with sample products and sales',
-    pictures:[
-      ['product.svg','Product details','Customers choose a size and quantity from the available stock.'],
-      ['report.svg','Monthly report','The accountant can review order quantities and total sales for the selected month.']
-    ],
+    pictures:[],
     flows:[
       ['Place an order',[
         ['Find a shoe','A customer opens a product to see its description, brand and available variants.'],
@@ -85,11 +72,7 @@ const studies = [
   {
     slug:'voting-dapp',label:'Voting DApp',
     intro:'A voter needs to know whether a poll is open and whether the network has confirmed their vote.',
-    media:'Interface previews with sample candidates',
-    pictures:[
-      ['wallet.svg','Wallet connection','The initial screen shows the disconnected wallet and voting state.'],
-      ['results.svg','Election results','An example of the candidate list and final vote counts after a poll closes.']
-    ],
+    pictures:[],
     flows:[
       ['Cast a vote',[
         ['Connect','MetaMask supplies the selected account. The app checks that it is connected to Sepolia.'],
@@ -108,11 +91,7 @@ const studies = [
   {
     slug:'email-automation',label:'Email Workflow Automation',
     intro:'How do you download a batch of attachments without overwriting two files that happen to share a name?',
-    media:'Filename example and sample output',
-    pictures:[
-      ['rename.svg','Filename handling','The script checks each proposed path and adds a number when a name is already taken.'],
-      ['archive.svg','Example archive','Two example messages contain attachments called report.pdf. Both files survive the download.']
-    ],
+    pictures:[],
     flows:[
       ['Collect attachments',[
         ['Search Gmail','The script narrows the mailbox by sender and date before it processes any files.'],
@@ -131,18 +110,18 @@ const studies = [
   {
     slug:'shine-survivor',label:'Shine Survivor',
     intro:'Move across a changing map, collect experience and choose upgrades while enemy waves keep coming.',
-    media:'Gameplay diagrams based on the Unity scripts',
+    media:'Captured in Unity Play mode',
     pictures:[
-      ['pickup.svg','Experience pickup','Collecting a gem passes its experience value to the player.'],
-      ['level.svg','Level progression','The player keeps experience earned above the threshold.'],
-      ['terrain.svg','Terrain generation','The controller selects and places a new terrain chunk where the map needs one.']
+      ['survivor-wave.webp','Bat wave','Four bats close in as the player moves across the grass with Garlic equipped.'],
+      ['survivor-menu.webp','Character selection','The starting character determines whether the player begins with Knife or Garlic.'],
+      ['survivor-upgrade.webp','Level up','The player can upgrade Garlic to level two or take a different weapon or passive item.']
     ],
     flows:[
       ['Level up',[
-        ['Collect a gem','A pickup passes its experience value to the player’s stats.'],
-        ['Check XP','The player adds the experience, checks the threshold and refreshes the experience bar.'],
+        ['Choose a character','Start with the Knife character for a ranged attack or the Garlic character to damage nearby enemies.','survivor-menu.webp'],
+        ['Survive the wave','Move between the bats and let the Garlic aura hit enemies that get close. Collect experience gems to fill the blue bar.','survivor-wave.webp'],
         ['Gain a level','When the threshold is reached, the player gains a level and keeps the remaining experience.'],
-        ['Choose an upgrade','The upgrade menu connects the player’s choice to the weapons and passive items in the inventory.']
+        ['Choose an upgrade','The upgrade menu connects the player’s choice to the weapons and passive items in the inventory.','survivor-upgrade.webp']
       ]],
       ['Extend the map',[
         ['Track movement','The map controller checks the terrain next to the player’s current chunk.'],
