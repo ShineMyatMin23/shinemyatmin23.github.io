@@ -156,28 +156,38 @@ const studies = [
   {
     slug:'blockid-campus',label:'BlockID Campus',
     intro:'A campus app where one wallet opens the right dashboard for a student, teacher or administrator.',
-    media:'React interface previews',
+    media:'Screenshots from the local Hardhat demo',
     pictures:[
-      ['campus-login.svg','Wallet sign-in','The portal checks the connected wallet and looks up its registered role.'],
-      ['campus-verification.svg','Public verification','A visitor can check a certificate ID without connecting a wallet.']
+      ['campus-student.jpg','Student dashboard','John can see his two valid certificates, attendance, upcoming events and current library loan.'],
+      ['campus-teacher.jpg','Teacher dashboard','Alice can open any of her three classes, record attendance or issue a certificate.'],
+      ['campus-admin.jpg','Admin dashboard','The administrator can check enrollment, attendance sessions, library loans and event registrations across campus.'],
+      ['campus-courses.jpg','Class management','The administrator assigns teachers and manages student enrollment across three courses.'],
+      ['campus-classes.jpg','Teaching assignments','Alice can search the three courses assigned to her teacher account.'],
+      ['campus-attendance.jpg','Teacher attendance','Alice selects CSC445 to review two attendance sessions or create another one.'],
+      ['campus-records.jpg','Student attendance','John attended three sessions across two classes. He was on time twice and late once.'],
+      ['campus-library.jpg','Student library','The library shows six available copies across four titles. John has one active loan.'],
+      ['campus-events.jpg','Event management','The administrator can review four active events and see how many students registered for each one.'],
+      ['campus-certificates.jpg','Student certificates','John can open his Blockchain Fundamentals and Smart Contract Development certificates.'],
+      ['campus-verification.jpg','Public verification','The public lookup confirms that CERT001 is a valid Blockchain Fundamentals certificate for John Doe.'],
+      ['campus-login.jpg','Wallet sign-in','BlockID checks the connected wallet to decide which dashboard to open.']
     ],
     flows:[
       ['Sign in',[
-        ['Connect a wallet','The user connects MetaMask to the React interface.'],
+        ['Connect a wallet','The user connects MetaMask to the React interface.','campus-login.jpg'],
         ['Check the network','The app checks the wallet network before it reads the campus contracts.'],
         ['Look up the role','Ethers.js reads the identity associated with the wallet. Unregistered wallets get an explanation.'],
-        ['Open the dashboard','The portal directs registered users to the student, teacher or administrator view.']
+        ['Open the dashboard','The portal directs registered users to the student, teacher or administrator view.','campus-admin.jpg']
       ]],
       ['Attendance',[
-        ['Choose a class','The teacher opens a class and starts an attendance session.'],
-        ['Record attendance','The campus attendance service links the record to that session and the student.'],
-        ['Review history','The student portal reads the attendance records so students can check their own history.']
+        ['Choose a class','The teacher chooses one of their assigned classes.','campus-classes.jpg'],
+        ['Record attendance','The teacher opens a session and marks each student present, late or absent.','campus-attendance.jpg'],
+        ['Review history','The student can check attendance by class and review individual sessions.','campus-records.jpg']
       ]],
       ['Verify a certificate',[
-        ['Enter an ID','Anyone can open the public verification page and enter a certificate ID.'],
+        ['Enter an ID','A student can share a certificate ID. Anyone can enter it on the public verification page.','campus-certificates.jpg'],
         ['Find the certificate','The service queries the contract. An empty certificate ID means no matching record was found.'],
         ['Match the student','If the certificate exists, the service uses the student ID to look up the corresponding student record.'],
-        ['Show the result','The verification view presents the result without asking the visitor to sign a transaction.']
+        ['Show the result','The verification view presents the result without asking the visitor to sign a transaction.','campus-verification.jpg']
       ]]
     ],
     takeaway:'The public certificate lookup and the staff dashboard need different access rules. A visitor can check a certificate without gaining permission to issue one.'

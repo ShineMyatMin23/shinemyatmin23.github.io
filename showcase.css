@@ -74,6 +74,14 @@
 .circle svg,#scene-expand svg{width:18px;height:18px}
 .under-photo{margin-top:13px;gap:8px}
 .filmstrip{gap:8px;margin-right:auto}
+.filmstrip.scrollable{min-width:0;overflow-x:auto;padding:5px;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#525252 transparent}
+.filmstrip.scrollable button{flex-shrink:0}
+#step-screen:not([hidden]){display:inline-flex;align-items:center;gap:8px;font-size:.91rem;font-weight:600;margin-top:14px;padding:5px 0;text-decoration:underline;text-underline-offset:4px}
+#step-screen svg{width:16px;height:16px}
+.cover.campus-cover{display:grid;place-items:center;background:linear-gradient(135deg,#696996,#2b2c52 70%,#181d32)}
+.campus-cover:before{display:none}
+.campus-cover img{display:block;width:91%;border-radius:7px;box-shadow:0 10px 24px #08091d88;transition:transform .4s}
+@media (prefers-reduced-motion:no-preference){.card:hover .campus-cover img{transform:scale(1.035)}}
 .filmstrip button{position:relative;overflow:hidden;background:#fff;border:0 solid transparent;border-radius:6px;width:clamp(60px,5.2vw,83px);aspect-ratio:1.64;opacity:.52}
 .filmstrip button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px;opacity:1}
 .filmstrip button:hover{opacity:1}

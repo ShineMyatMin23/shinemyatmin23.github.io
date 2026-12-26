@@ -46,6 +46,11 @@ function showPhoto(index){
  $('#image-label').textContent=label+'  ·  '+count
  $('#scene-expand').setAttribute('aria-label','Enlarge '+label)
  all('.filmstrip button').forEach((b,n)=>b.setAttribute('aria-pressed',n===photoIndex))
+ const strip=$('.filmstrip'), thumb=strip.children[photoIndex]
+ if(strip.scrollWidth>strip.clientWidth){
+  const x=thumb.getBoundingClientRect().left-strip.getBoundingClientRect().left
+  if(x<4||x+thumb.offsetWidth>strip.clientWidth-4)strip.scrollLeft+=x+(thumb.offsetWidth-strip.clientWidth)/2
+ }
  $('#full-photo').classList.remove('enlarged')
  $('#full-photo').parentElement.scrollTop=0
  $('#full-photo').parentElement.scrollLeft=0
@@ -65,13 +70,13 @@ function drawCase(i){
  '<div class="case-stack">'+techBadges(tech)+'</div><div class="sources">'+projectLinks(i,true)+'</div></div>'+
  '<div class="gallery" aria-label="Project gallery" role="group">'+
  '<button id="scene-expand"><img id="scene-photo" alt=""><span>'+icon('expand')+'</span></button>'+
- '<div class="under-photo"><div class="filmstrip">'+data.pictures.map(([file,label],n)=>'<button aria-label="Show '+label+'" data-slide="'+n+'"><img src="media/'+file+'" alt=""></button>').join('')+'</div>'+
+ '<div class="under-photo"><div class="filmstrip'+(data.pictures.length>3?' scrollable':'')+'">'+data.pictures.map(([file,label],n)=>'<button title="'+label+'" aria-label="Show '+label+'" data-slide="'+n+'"><img src="media/'+file+'" alt=""></button>').join('')+'</div>'+
  '<span id="scene-count"></span><button class="circle prev-photo" aria-label="Previous picture">'+previousIcon+'</button><button class="circle next-photo" aria-label="Next picture">'+nextIcon+'</button></div>'+
  '<div aria-live="polite" class="scene-copy"><b id="scene-name"></b><span id="scene-caption"></span></div><div class="media-type">'+data.media+'</div></div></div>'+
  '<section class="flow-section"><div class="flow-heading"><h3>Explore the workflow</h3>'+
  '<div class="path-tabs" role="group" aria-label="Choose a workflow">'+data.flows.map(([name])=>'<button>'+name+'</button>').join('')+'</div></div>'+
  '<div class="journey"><div class="flow-steps" role="group" aria-label="Workflow steps"></div>'+
- '<div class="step-detail"><div class="step-copy" aria-live="polite" aria-atomic="true"><div id="step-counter"></div><h4 id="step-title"></h4><p id="step-body"></p></div>'+
+ '<div class="step-detail"><div class="step-copy" aria-live="polite" aria-atomic="true"><div id="step-counter"></div><h4 id="step-title"></h4><p id="step-body"></p><button id="step-screen" hidden></button></div>'+
  '<div class="step-controls"><button class="circle" id="prev-step" aria-label="Previous step">'+previousIcon+'</button><button class="button primary" id="next-step"></button></div></div></div></section>'+
  '<section class="engineering"><div><h3>How I built it</h3><p>'+implementation+(data.slug==='taskflow'?' The original project uses Next.js, Prisma and PostgreSQL. The live demo pairs the same React screens with a Cloudflare Worker and D1.':'')+'</p></div><div><h3>Design decision</h3><p>'+data.takeaway+'</p></div></section>'+
  '<div class="next-study"><button class="back-list">'+previousIcon+' Back</button><button id="case-next"><span>Next project</span>'+studies[next].label+nextIcon+'</button></div>'
@@ -80,11 +85,19 @@ function drawCase(i){
  $('.gallery .prev-photo').onclick=()=>showPhoto(photoIndex-1)
  $('.gallery .next-photo').onclick=()=>showPhoto(photoIndex+1)
  all('.filmstrip button').forEach((b,n)=>b.onclick=()=>showPhoto(n))
- $('#scene-expand').onclick=()=>{viewerDialog.showModal();$('#image-close').focus({preventScroll:true})}
+ const enlarge=()=>{viewerDialog.showModal();$('#image-close').focus({preventScroll:true})}
+ $('#scene-expand').onclick=enlarge
  let steps,step
  const selectStep=n=>{
   step=n
-  const [name,text]=steps[n]
+  const [name,text,screen]=steps[n]
+  const slide=screen?data.pictures.findIndex(([file])=>file===screen):-1
+  const link=$('#step-screen')
+  link.hidden=slide<0
+  if(slide>=0){
+   link.innerHTML=icon('expand')+'View '+data.pictures[slide][1].toLowerCase()
+   link.onclick=()=>{showPhoto(slide);enlarge()}
+  }
   all('.flow-steps button').forEach((b,k)=>{
    if(k===n)b.setAttribute('aria-current','step')
    else b.removeAttribute('aria-current')
