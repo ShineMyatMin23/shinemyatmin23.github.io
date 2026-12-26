@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="646" viewBox="0 0 1060 646"><title>Blockchain Voting DApp</title><rect width="100%" height="100%" fill="#f4f6f8"/><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" class="snap"><style><![CDATA[.snap{margin:0;width:1060px;height:646px;overflow:hidden;background:#fff;color:#131826;font-family:Arial,sans-serif}.snap { margin: 0; font-family: Arial, sans-serif; background: #f4f6f9; color: #222; } .container { width: 800px; max-width: 90%; margin: 40px auto; } h1 { text-align: center; margin-bottom: 5px; } .subtitle { text-align: center; color: #666; margin-bottom: 30px; } .card { background: white; padding: 20px; margin-bottom: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); } .card h2 { margin-top: 0; } button { padding: 10px 16px; margin: 5px 5px 5px 0; border: none; border-radius: 8px; background: #2563eb; color: white; cursor: pointer; font-size: 14px; } button:hover { background: #1d4ed8; } .candidate { display: flex; justify-content: space-between; align-items: center; background: #eef2ff; padding: 12px; margin: 8px 0; border-radius: 8px; } .result-item { background: #f1f5f9; padding: 10px; margin: 8px 0; border-radius: 8px; } #message { text-align: center; font-weight: bold; margin-top: 20px; } .container{margin-top:54px}.card{margin-top:26px}]]></style>
+
+    <div class="container"><h1>Blockchain Voting DApp</h1><p class="subtitle">Voting System using Ethereum Smart Contract</p><div class="card"><h2>MetaMask Wallet</h2><button id="connectButton">
+                Connect MetaMask
+            </button><p id="account">Wallet: Not Connected</p></div><div class="card"><h2>Voting Status</h2><p id="state">State: Not Connected</p><button>
+                Start Voting
+            </button><button>
+                End Voting
+            </button></div><p id="message"/></div>
+
+    
+
+
+
+</div></foreignObject></svg>

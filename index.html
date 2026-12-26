@@ -6,12 +6,13 @@
 <meta name="description" content="Software projects by Shine Myat Min, a computer science student at Rangsit University focused on backend development, web applications and software architecture.">
 <meta name="theme-color" content="#121212">
 <link rel="preload" as="image" href="climber.webp">
-<link rel="stylesheet" href="style.css"><script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="showcase.css">
+<script defer src="technology.js"></script><script defer src="walkthroughs.js"></script><script defer src="app.js"></script><script defer src="case.js"></script>
 </head>
 <body>
 <header>
 <a class="logo" href="#home" aria-label="Shine Myat Min home">SM<span>.</span></a>
-<nav aria-label="Main"><a href="#home" aria-current="location">Home</a><a href="#about">About</a><a href="#projects">Projects</a><a href="#contact">Contact</a></nav>
+<nav aria-label="Main"><a href="#home" aria-current="location">Home</a><a href="#about">About</a><a href="#projects">Projects</a><a href="#volunteer">Volunteer</a><a href="#contact">Contact</a></nav>
 <a class="cv outline button" download href="Shine_Myat_Min_Professional_CV.pdf"><i data-icon="download"></i>Download CV</a>
 <button id="menu" aria-label="Toggle navigation" aria-expanded="false"><i data-icon="menu"></i></button>
 </header>
@@ -52,7 +53,7 @@
 <p>I studied data structures and algorithms, discrete mathematics, machine learning and software design. I used Java and MySQL to build applications for a library and a shoe business.</p>
 <p><b>Research</b> &nbsp; I explored how Instagram personalizes content and how users perceive privacy, recommendations and advertising.</p></div></article>
 </div></div>
-<div class="skillbox"><h2>Technical skills</h2>
+<div class="skillbox" id="skills"><h2>Technical skills</h2>
 <div class="skills">
 <article><i data-icon="database"></i><div><h3>Backend &amp; data</h3><ul><li>Java</li><li>Spring Boot</li><li>MySQL</li><li>SQL</li></ul></div></article>
 <article><i data-icon="code"></i><div><h3>Web interfaces</h3><ul><li>React</li><li>TypeScript</li><li>Next.js</li><li>JavaScript</li></ul></div></article>
@@ -108,6 +109,13 @@
 <div class="filters" role="group" aria-label="Filter projects"></div>
 <div class="cards"></div>
 </section>
+<section class="pad" id="volunteer" aria-labelledby="volunteer-title">
+<h2 id="volunteer-title">Volunteer work</h2>
+<div class="volunteer-grid">
+<article><i data-icon="learn"></i><h3>Teaching at home</h3><p>I volunteered as a teacher, welcoming children into my home to help them learn.</p></article>
+<article><i data-icon="hall"></i><h3>Neighborhood rebuilding</h3><p>I helped with a donation drive to rebuild our ward’s Dhamma Hall and repair three neighborhood streets.</p></article>
+<article><i data-icon="relief"></i><h3>Flood relief</h3><p>I volunteered with a donation drive to support people affected by flooding.</p></article>
+</div></section>
 <section id="contact" class="pad">
 <div><h2>Get in touch</h2><p>Have a project in mind or a role to discuss? I’m based in Thailand and open to software development opportunities.</p>
 <a class="email" href="mailto:shinemmsan@gmail.com">shinemmsan@gmail.com</a><button id="copy" aria-label="Copy email address"><i data-icon="copy"></i></button><small role="status"></small>
@@ -116,7 +124,8 @@
 </section>
 </main>
 <footer>© 2026 Shine Myat Min<a href="#home">Back to top</a></footer>
-<dialog aria-labelledby="project-title"><button id="close" aria-label="Close project"><i data-icon="close"></i></button><div id="detail"></div></dialog>
+<dialog id="case-study" aria-labelledby="project-title"><div class="study-bar"><button id="case-close"><i data-icon="left"></i>Back to portfolio</button><span>Project walkthrough</span></div><div id="detail"></div></dialog>
+<dialog id="project-image" aria-labelledby="image-label"><div class="image-tools"><span id="image-label"></span><button class="circle prev-photo" aria-label="Previous picture"><i data-icon="left"></i></button><button class="circle next-photo" aria-label="Next picture"><i data-icon="right"></i></button><button id="image-zoom" aria-pressed="false" aria-label="Zoom image" class="circle"><i data-icon="expand"></i></button><button id="image-close" aria-label="Close image" class="circle"><i data-icon="close"></i></button></div><div class="image-scroll"><img id="full-photo" alt=""></div></dialog>
 <dialog id="award-viewer" aria-labelledby="scan-title">
 <div class="scan-bar"><h2 id="scan-title" aria-live="polite">HND certificate</h2>
 <a id="scan-original" target="_blank" rel="noopener">Full size</a>

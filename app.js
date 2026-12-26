@@ -1,5 +1,13 @@
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const icons={
+pointer:'<path d="m9 9 5 13 2.2-5.8L22 14 9 9ZM4 4l2 2M2 10h3m5-8v3m5-1-2 2M6 13l-2 2"/>',
+archive:'<path d="M4 2h11l5 5v15H4ZM10 2v3h2v3h-2v3h2v3h-2v4h3v-4h-1"/>',
+left:'<path d="M19 12H5m7-7-7 7 7 7"/>',right:'<path d="M5 12h14m-7-7 7 7-7 7"/>',
+again:'<path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/>',expand:'<path d="M9 3H3v6m12-6h6v6M9 21H3v-6m12 6h6v-6"/>',
+learn:'<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14M5 9q2-.5 4 .5M15 9.5q2-1 4-.5M5 13q2-.5 4 .5"/>',
+hall:'<path d="M12 2v3M2 11q6-1 10-6 4 5 10 6H2Zm2 8h16M2 22h20M6 11v8m4 0v-8m4 0v8m4-8v8"/>',
+relief:'<path d="M12 13 6.5 7.8C3 4 9 0 12 4.8 15 0 21 4 17.5 7.8L12 13ZM2 16q2.5-2 5 0t5 0 5 0 5 0M2 20q2.5-2 5 0t5 0 5 0 5 0"/>',
+
 open:'<path d="M14 3h7v7M21 3 10 14M10 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-5"/>',
 grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
 mail:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>',
@@ -25,6 +33,14 @@ peak:'M2 20 11 5l5 8 2-3 5 10H2ZM7 12l3 1 2-2 3 1M11 5V2h5'
 
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg>'
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
+function techMark(name){
+ const id=techKeys[name]
+ if(!id)return icon('code')
+ if(id.startsWith('!'))return icon(id.slice(1))
+ return '<svg aria-hidden="true" class="brand-symbol"><use href="#tech-'+id+'"/></svg>'
+}
+function techBadges(tech){return tech.split(' · ').map(t=>'<span>'+techMark(t)+t+'</span>').join('')}
+all('.skills li').forEach(el=>el.insertAdjacentHTML('afterbegin',techMark(el.textContent)))
 const repo='https://github.com/ShineMyatMin23/'
 const folder=repo+'software-projects/tree/main/'
 const projects=[
@@ -47,7 +63,6 @@ const taskMark=`<span class="cover task-cover" aria-hidden="true">
   </span>
 </span>`
 const cover=i=>i===7?taskMark:i===6?campusMark:'<span aria-hidden="true" class="cover" style="--pos:'+(i%2*100)+'% '+Math.floor(i/2)*50+'%"></span>'
-const modal=$('dialog[aria-labelledby=project-title]')
 const sourceLink=(url,label,symbol='github')=>'<a class="source" rel="noopener noreferrer" target="_blank" href="'+url+'">'+icon(symbol)+label+'</a>'
 function projectLinks(i,inside=false){
   const [title,,,,,,,url]=projects[i]
@@ -56,18 +71,6 @@ function projectLinks(i,inside=false){
   const ask='mailto:shinemmsan@gmail.com?subject='+encodeURIComponent('Code review request — '+title)
   return sourceLink(url,'GitHub · Private')+(inside?'<a class="source" href="'+ask+'">'+icon('mail')+'Request access</a>':'')
 }
-function show(i,standalone=false){
- const [title,category,tech,status,brief,desc,result]=projects[i]
- const ids=standalone?[]:all('.card').map(c=>+c.value)
- $('#detail').innerHTML=cover(i)+'<article><span class="format">'+status+'</span><h2 id="project-title">'+title+'</h2><small>'+tech+'</small><p>'+brief+'</p><h3>How it works</h3><p>'+desc+'</p><h3>What to explore</h3><p>'+result+'</p><div class="sources">'+projectLinks(i,true)+'</div>'+(ids.length>1?'<button class="button outline">Next project</button>':'')+'</article>'
- if(ids.length>1)$('#detail button').onclick=()=>show(ids[(ids.indexOf(i)+1)%ids.length])
- if(!modal.open)modal.showModal()
- modal.scrollTop=0
- $('#close').focus({preventScroll:true})
-}
-all('[data-open]').forEach(b=>b.onclick=()=>show(+b.dataset.open,true))
-$('#close').onclick=()=>modal.close()
-modal.onclick=e=>{if(e.target===modal)modal.close()}
 function filter(cat){
  all('.filters button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===cat))
  $('.cards').replaceChildren()
@@ -76,10 +79,10 @@ function filter(cat){
   if(cat!=='All'&&cat!==type)continue
   const box=document.createElement('article')
   box.className='project'
-  const b=document.createElement('button')
-  b.className='card';b.value=i;b.setAttribute('aria-haspopup','dialog')
-  b.innerHTML=cover(i)+'<strong>'+title+'</strong><span>'+tech+'</span>'
-  b.onclick=()=>show(i)
+  const b=document.createElement('a')
+  b.className='card';b.dataset.project=i;b.href='#projects/'+studies[i].slug;b.setAttribute('aria-haspopup','dialog')
+  b.innerHTML=cover(i)+'<strong>'+title+'</strong><span class="project-tech">'+techBadges(tech)+'</span><span class="read-study">View walkthrough '+icon('right')+'</span>'
+  b.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openStudy(i)}
   const sources=document.createElement('div')
   sources.className='sources'
   sources.innerHTML=projectLinks(i)
